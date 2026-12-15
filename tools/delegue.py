@@ -15,6 +15,7 @@ masque les secrets évidents. N'y passe jamais de données clients (noms, adress
 """
 import argparse
 import json
+import os
 import re
 import sys
 import time
@@ -79,8 +80,20 @@ def main():
     ap.add_argument("sources", nargs="*", help="fichiers à lui donner, '-' pour stdin")
     ap.add_argument("--long", action="store_true", help="réponse longue (premier jet), sinon 15 lignes max")
     ap.add_argument("--timeout", type=int, default=120)
+    ap.add_argument("--omni", metavar="MODELE", help="passe par OmniRoute (comptes de l'utilisateur) avec ce modèle ; 'liste' affiche les modèles")
     a = ap.parse_args()
     base, key = load_env()
+    if a.omni:
+        base = os.environ.get("OMNIROUTE_BASE_URL", "http://127.0.0.1:20128/v1").rstrip("/")
+        key = os.environ.get("OMNIROUTE_API_KEY", "")
+        if not key:
+            print("[délégué] OMNIROUTE_API_KEY absente du .env.")
+            return 0
+        if a.omni == "liste":
+            req = urllib.request.Request(base + "/models", headers={"Authorization": "Bearer " + key})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                print("\n".join(m["id"] for m in json.load(r).get("data", [])))
+            return 0
     if not key:
         print("[délégué] FREELLMAPI_API_KEY absente du .env : fais le travail toi-même.")
         return 0
@@ -92,7 +105,7 @@ def main():
     user = a.tache + ("\n\n" + content if content else "")
     # Répartit entre fournisseurs (un modèle de chaque famille à tour de rôle), et en cas de saturation (429)
     # attend puis refait un tour : on insiste avant de rendre la main à Claude.
-    order = BEST + ["auto"]  # meilleur modèle d'abord, on descend seulement si saturé
+    order = [a.omni] if a.omni else BEST + ["auto"]  # meilleur modèle d'abord, on descend seulement si saturé
     errors = []
     for wait in (0, 15, 40):
         if wait:

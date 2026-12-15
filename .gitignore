@@ -5,3 +5,4 @@ sourcemap.json
 build/
 docs/recherche/brut/
 .worktrees/
+__pycache__/
