@@ -11,7 +11,7 @@ local spark = "rbxasset://textures/particles/sparkles_main.dds"
 -- Heure, densité, brume, teinte des particules, taille, texture.
 local weather = {
 	{ 14, 0.29, 1, "FFDF62", 0.6, spark },
-	{ 11, 0.42, 2, "F8FFFF", 11, smoke },
+	{ 11, 0.16, 0.6, "F8FFFF", 3, smoke },
 	{ 20, 0.22, 1, "53FFB7", 1, spark },
 	{ 0, 0.04, 0.1, "DBEFFF", 0.75, spark },
 	{ 4, 0.18, 0.8, "C4BED1", 2, smoke },

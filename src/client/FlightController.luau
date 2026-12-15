@@ -167,19 +167,55 @@ function Controller.start(remotes, hud)
 		local item = {}
 		local scene = destination(island, Layers[level], center - Vector3.yAxis * 3, item)
 		if level > 2 then
-			planet(folder, Layers[level], center - Vector3.yAxis * 64, 60, Layers[level].name)
+			planet(folder, Layers[level], center - Vector3.yAxis * 110, 100, Layers[level].name)
 		end
+		-- Grosses planètes juste sous le couloir : celles qu'on survole, puis celles hors d'atteinte au loin.
+		local ahead = 0
 		for i, layer in Layers do
 			if layer.land and i ~= level and i > 2 then
-				local u = (layer.startY - Flight.height) / (plan.apogee - Flight.height)
+				local at
 				if i < level then
-					local at = origin + Vector3.new(Flight.speed * cruise * u, Flight.height - 150, -220)
-					planet(folder, layer, at, 48, layer.name)
-				elseif i == level + 1 or (level == 2 and i == 5) then
-					local at = origin + Vector3.new(Flight.speed * cruise + 420, Flight.height - 150, -220)
-					planet(folder, layer, at, 48, layer.name .. " • " .. layer.startY * 10)
+					local u = (layer.startY - Flight.height) / (plan.apogee - Flight.height)
+					at = origin
+						+ Vector3.new(
+							Flight.speed * cruise * math.clamp(u, 0.25, 0.8),
+							Flight.height - 230,
+							0
+						)
+				else
+					ahead += 1
+					at = origin
+						+ Vector3.new(Flight.speed * cruise + 260 + ahead * 320, Flight.height - 230, 0)
 				end
+				planet(
+					folder,
+					layer,
+					at,
+					90,
+					i < level and layer.name or layer.name .. " • " .. layer.startY * 10
+				)
 			end
+		end
+		-- Couche de nuages épaisse au-dessus du pad : on la traverse au décollage, puis on vole au-dessus.
+		local random = Random.new(7)
+		for _ = 1, 70 do
+			local puff = Instance.new("Part")
+			puff.Name = "Nuage"
+			puff.Anchored, puff.CanCollide, puff.CanQuery, puff.CanTouch = true, false, false, false
+			puff.CastShadow = false
+			puff.Material = Enum.Material.SmoothPlastic
+			puff.Color = Color3.new(1, 1, 1)
+			puff.Transparency = 0.08
+			local w = random:NextNumber(50, 110)
+			puff.Size = Vector3.new(w, random:NextNumber(14, 26), w * random:NextNumber(0.6, 1))
+			puff.Position = origin
+				+ Vector3.new(
+					random:NextNumber(-260, 420),
+					Flight.height * 0.55 + random:NextNumber(-8, 8),
+					random:NextNumber(-260, 200)
+				)
+			Instance.new("SpecialMesh", puff).MeshType = Enum.MeshType.Sphere
+			puff.Parent = folder
 		end
 		local walk = Vector3.zero
 		local collected = false
@@ -364,8 +400,8 @@ function Controller.start(remotes, hud)
 			root.AssemblyLinearVelocity = Vector3.zero
 			root.AssemblyAngularVelocity = Vector3.zero
 			local side = CFrame.lookAt(
-				pos + Vector3.new(22, 18 - height * 0.5, 78),
-				pos + Vector3.new(22, -14 - height * 0.5, 0)
+				pos + Vector3.new(20, 40 - height * 0.5, 110),
+				pos + Vector3.new(60, -80 - height * 0.5, 0)
 			)
 			local below = CFrame.lookAt(pos + Vector3.new(0, -26, 30), pos)
 			local blend = math.clamp((t - Flight.takeoff + 0.7) / 0.7, 0, 1)
