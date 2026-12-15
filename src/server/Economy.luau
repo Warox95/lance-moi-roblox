@@ -1,3 +1,4 @@
+local Shop = require(script.Parent.Shop)
 local shared = game:GetService("ReplicatedStorage").Shared
 local values = require(shared.Economy)
 local upgrades = require(shared.Config.Upgrades)
@@ -188,6 +189,9 @@ function Economy.start(events, listen)
 						local amount = values.rate(id, p)
 						total += amount
 						events.Effect:FireClient(player, "income", amount, Plots.position(player, slot))
+					end
+					if Shop.has(player, "cash2") then
+						total *= 2
 					end
 					Progress.money(player, p, total, "Pedestals")
 					Economy.push(player)

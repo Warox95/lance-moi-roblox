@@ -29,6 +29,7 @@ for _, name in
 		"Effect",
 		"Drop",
 		"News",
+		"BuyPass",
 	}
 do
 	local event = Instance.new("RemoteEvent")
@@ -78,6 +79,8 @@ Board.start()
 Data.start()
 Economy.start(events, listen)
 Launch.start(events, listen)
+local Shop = require(script.Parent.Shop)
+Shop.start(listen)
 listen("State", nil, function(player)
 	Economy.push(player)
 end)
@@ -90,6 +93,7 @@ local function join(player)
 		player:Kick("Les huit bases sont occupées.")
 		return
 	end
+	task.spawn(Shop.join, player)
 	if Data.load(player) then
 		Economy.join(player)
 		Board.submit(player, Data.get(player).best)
@@ -97,6 +101,7 @@ local function join(player)
 end
 Players.PlayerRemoving:Connect(function(player)
 	limits[player] = nil
+	Shop.leave(player)
 	Launch.clear(player)
 	Plots.release(player)
 	Data.close(player)

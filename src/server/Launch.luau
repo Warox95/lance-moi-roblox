@@ -1,3 +1,4 @@
+local Shop = require(script.Parent.Shop)
 local shared = game:GetService("ReplicatedStorage").Shared
 local values = require(shared.Economy)
 local Flight = require(shared.Flight)
@@ -310,7 +311,7 @@ function Launch.start(remotes, listen)
 	end
 	listen("Auto", "boolean", function(player, enabled)
 		local p = Data.get(player)
-		if p and p.jumps > 0 then
+		if p and (p.jumps > 0 or Shop.has(player, "autotrain")) then
 			auto[player] = enabled or nil
 		end
 	end)
