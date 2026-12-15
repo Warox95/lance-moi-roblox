@@ -60,7 +60,7 @@ function Economy.start(events, listen)
 	listen("Unplace", "number", Economy.unplace)
 	listen("Place", "string", function(player, id)
 		local p = Data.get(player)
-		if not items.ById[id] or not p.inv[id] then
+		if not p or not items.ById[id] or (p.inv[id] or 0) < 1 then
 			return
 		end
 		for i = 1, p.slots do
@@ -75,7 +75,7 @@ function Economy.start(events, listen)
 	end)
 	listen("Sell", "string", function(player, id)
 		local p = Data.get(player)
-		if not items.ById[id] or not p.inv[id] then
+		if not p or not items.ById[id] or (p.inv[id] or 0) < 1 then
 			return
 		end
 		if p.inv[id] < 2 then
@@ -97,11 +97,11 @@ function Economy.start(events, listen)
 	listen("Upgrade", "string", function(player, kind)
 		local p = Data.get(player)
 		local spec = upgrades[kind]
-		if not spec or p[kind] >= spec.max then
+		if not p or not spec or p[kind] >= spec.max then
 			return
 		end
 		local cost = spec.cost(p[kind])
-		if p.cash < cost then
+		if not (cost > 0 and p.cash >= cost and p.cash < math.huge) then
 			events.Toast:FireClient(player, "Argent insuffisant")
 			return
 		end

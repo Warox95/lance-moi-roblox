@@ -27,7 +27,8 @@ local function rootOf(player)
 end
 local function onPad(player)
 	local root = rootOf(player)
-	return root and (root.Position - Plots.origin(player)).Magnitude <= 11
+	local origin = Plots.origin(player)
+	return root and origin and (root.Position - origin).Magnitude <= 11
 end
 local function grant(p, id)
 	p.inv[id] = (p.inv[id] or 0) + 1
@@ -50,6 +51,9 @@ local function release(player)
 		return
 	end
 	local p = Data.get(player)
+	if not p then
+		return
+	end
 	local quality = Flight.chargeQuality(os.clock() - start)
 	local height = Flight.apogee(p.power, quality)
 	local plan = {
@@ -121,14 +125,27 @@ local function collect(player, id)
 	if not (Vector3.new(delta.X, 0, delta.Z).Magnitude <= plan.radius + 8) then
 		return
 	end
-	orb.taken = true
+	-- Tolère le retard de réplication et le passage entre deux images.
+	local minY = math.min(Flight.altitudeAt(plan, orb.t - 0.4), Flight.altitudeAt(plan, orb.t + 0.4))
+	if
+		not (
+			root.Position.Y >= plan.origin.Y + minY - plan.radius - 8
+			and root.Position.Y <= plan.origin.Y + plan.apogee + 8
+		)
+	then
+		return
+	end
 	local p = Data.get(player)
+	if not p then
+		return
+	end
+	orb.taken = true
 	if orb.capsule then
 		local item = Loot.roll(orb.layer, p.luck, rng)
 		grant(p, item)
 		announce(player, item, "Capsule • ")
 	else
-		local coins = orb.layer
+		local coins = math.floor(3 * 1.8 ^ (orb.layer - 1))
 		p.cash += coins
 		events.Toast:FireClient(player, "+" .. coins .. " $", Color3.fromRGB(255, 215, 70))
 	end

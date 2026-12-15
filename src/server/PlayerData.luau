@@ -1,6 +1,9 @@
 local Players = game:GetService("Players")
 local studio = game:GetService("RunService"):IsStudio()
 local Data = {}
+local config = game:GetService("ReplicatedStorage").Shared.Config
+local items = require(config.Items).ById
+local upgrades = require(config.Upgrades)
 local sessions = {}
 local closing = false
 local store
@@ -38,6 +41,54 @@ function Data.get(player)
 	local s = sessions[player]
 	return s and not s.leaving and s.profile or nil
 end
+local function validNumber(n)
+	return type(n) == "number" and n >= 0 and n < math.huge
+end
+
+local function validProfile(p)
+	if
+		type(p) ~= "table"
+		or p.v ~= 1
+		or type(p.inv) ~= "table"
+		or type(p.seen) ~= "table"
+		or type(p.placed) ~= "table"
+	then
+		return false
+	end
+	if
+		not validNumber(p.cash)
+		or not validNumber(p.best)
+		or not validNumber(p.launches)
+		or p.launches % 1 ~= 0
+	then
+		return false
+	end
+	if p.revision ~= nil and (not validNumber(p.revision) or p.revision % 1 ~= 0 or p.revision >= 2 ^ 53) then
+		return false
+	end
+	local defaults = fresh()
+	for kind, spec in upgrades do
+		local n = p[kind]
+		if not validNumber(n) or n % 1 ~= 0 or n < defaults[kind] or n > spec.max then
+			return false
+		end
+	end
+	for id, count in p.inv do
+		if not items[id] or not validNumber(count) or count % 1 ~= 0 or count < 1 or count >= 2 ^ 53 then
+			return false
+		end
+	end
+	local occupied = {}
+	for key, id in p.placed do
+		local slot = tonumber(key)
+		if not slot or slot % 1 ~= 0 or slot < 1 or slot > p.slots or occupied[slot] or not items[id] then
+			return false
+		end
+		occupied[slot] = true
+	end
+	return true
+end
+
 function Data.load(player)
 	local key = "u" .. player.UserId
 	local ok, raw = false, nil
@@ -49,8 +100,9 @@ function Data.load(player)
 	if closing or player.Parent ~= Players then
 		return nil
 	end
-	if raw ~= nil and (type(raw) ~= "table" or raw.v ~= 1 or type(raw.placed) ~= "table") then
-		ok = false
+	if (raw ~= nil and not validProfile(raw)) or (not ok and not studio) then
+		player:Kick("Profil indisponible. Réessaie dans quelques instants.")
+		return nil
 	end
 	local profile = if ok and raw then raw else fresh()
 	local revision = profile.revision or 0
@@ -79,16 +131,21 @@ local function save(s)
 		snapshot.placed[tostring(slot)] = id
 	end
 	snapshot.revision = s.revision + 1
-	local ok, value = retry(function()
+	local conflict = false
+	local ok = retry(function()
 		return store:UpdateAsync(s.key, function(previous)
-			if previous and (previous.revision or 0) ~= s.revision then
+			-- UpdateAsync peut rappeler la fonction après une écriture concurrente.
+			conflict = if previous == nil
+				then s.revision ~= 0
+				else type(previous) ~= "table" or (previous.revision or 0) ~= s.revision
+			if conflict then
 				return nil
 			end
 			return snapshot
 		end)
 	end)
 	if ok then
-		if value then
+		if not conflict then
 			s.revision = snapshot.revision
 		else
 			s.writable = false

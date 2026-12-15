@@ -8,4 +8,7 @@ S1 · prototype gris jouable dans Studio (Codex code, Claude relit).
 
 ## Fil des agents
 - 2026-12-15 · claude · GDD + plan de dev Lance-moi · faits
-- 2026-12-15 · codex · prototype S1 · en cours
+- 2026-12-15 · ia-gratuite (gpt-oss-120b) · 56 trouvailles (noms, raretés, couleurs) · fait, items.txt
+- 2026-12-15 · codex · prototype S1 (16 modules, testé dans Studio) · fait
+- 2026-12-15 · codex · revue anti-triche et sauvegarde + corrections · fait, Studio en mémoire et conflits simulés
+- 2026-12-15 · ia-gratuites (qwen, nemotron, gemini, gpt-oss) · lore des 56, textes UI FR/EN, miniatures, 10 scripts TikTok, brouillon d équilibrage, checklist top tendances · faits (ia-gratuites/)

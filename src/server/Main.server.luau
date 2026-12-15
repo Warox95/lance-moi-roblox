@@ -37,6 +37,12 @@ local function listen(name, kind, handler)
 			return
 		end
 		times[name] = now + (if name == "State" then 1 else 0.1)
+		if kind == "string" or name == "Unplace" then
+			if now < (times.economy or 0) then
+				return
+			end
+			times.economy = now + 0.1
+		end
 		if select("#", ...) ~= (if kind then 1 else 0) then
 			return
 		end

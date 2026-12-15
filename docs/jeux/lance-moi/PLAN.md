@@ -39,3 +39,37 @@ Répartition : Claude pilote (design, décisions, relecture finale) · Codex éc
 ### Contraintes
 - `--!strict` quand c'est simple, sinon pas de mode. `stylua src` et `selene src` sans erreur, `rojo build` OK.
 - Aucun achat Robux, rien de publié.
+
+## Cahier S2+S3 · « niveau top tendances » (décidé par Claude le 15/12, à coder par Codex)
+Objectif : le même ressenti et les mêmes boucles que les simulateurs du haut du classement, avec notre univers. Source : skills `roblox-*`, recherche, `ia-gratuites/checklist_top_tendances.md`.
+
+### Ressenti (juice)
+1. Charge : la caméra tremble de plus en plus, la jauge pulse, zone dorée qui brille ; relâche PARFAIT = flash doré + texte qui rebondit.
+2. Décollage : coup de FOV (70 → 95 puis retour), Trail derrière le joueur (couleur de la couche), particules de lignes de vitesse, onde de choc sur le pad visible par tous.
+3. Sommet : ralenti de 0,6 s (vitesse de l'altitude ×0,25), zoom, puis grande **révélation** de la capsule du sommet.
+4. Sons : table `Config/Sounds.luau` (ids vides = silence, à remplir plus tard) : charge, whoosh, pièce, capsule, révélation par rareté, couche, atterrissage, achat.
+5. Chiffres volants : « +X $ » au-dessus de chaque socle à chaque seconde, « +X $ » sur les orbes de pièces, bulles qui grossissent puis s'effacent.
+6. Atterrissage : poussière + petit rebond de caméra ; feu d'artifice si nouvelle trouvaille.
+
+### Révélation de rareté (cœur des jeux d'œufs)
+- Plein écran, ≤ 2 s, touchable pour passer : la capsule tremble (plus longtemps si la rareté est haute), éclate en couleur de rareté, nom + rareté + « NOUVEAU ! » si jamais vu, lore dessous (`Config/Lore.luau`, depuis `ia-gratuites/lore.txt`).
+- Capsules attrapées en vol : petite carte dans le coin, révélation groupée à l'atterrissage.
+- Légendaire et mieux : annonce à tout le serveur (bannière en haut + chat système) ; Cosmique : bannière arc-en-ciel.
+
+### Rétention
+- **Récompense quotidienne** sur 7 jours (argent croissant, jour 7 = capsule garantie de la meilleure couche atteinte) ; manquer un jour ne fait pas tout perdre (on reprend au jour atteint, jamais de rattrapage payant).
+- **Gains hors ligne** : 50 % du revenu des socles, plafond 2 h, écran « Pendant ton absence : +X $ » au retour.
+- **Quêtes du jour** (3, renouvelées à minuit UTC) : faire N lancers, attraper N capsules, atteindre la couche X ; récompense en argent.
+- **Saut quantique** (renaissance) débloqué à la Lune : remet Puissance, Aimant, Chance, argent ; garde Carnet, inventaire et socles ; +25 % de revenu permanent par saut ; animation dédiée.
+- **Carnet** : grille des 56 par couche, silhouettes pour les non-vus, probabilités de chaque couche affichées, couche complétée = +10 % de revenu des trouvailles de cette couche.
+- **Codes** : table serveur, un usage par joueur (code de lancement « DECOLLAGE »).
+- Profil v2 avec migration depuis v1 (aucune perte).
+
+### Social et viral
+- Classement global d'altitude (OrderedDataStore) sur un grand panneau au hub + classement du serveur.
+- Annonces : « X a atteint la Lune pour la première fois », « Record du serveur battu ».
+- Les lancers des autres joueurs sont visibles (trail + onde de choc).
+- Bouton « Inviter des amis » après un drop Épique ou mieux (SocialService, protégé).
+
+### Mesure
+- AnalyticsService : entonnoir d'accueil (arrivée → 1er lancer → 1re capsule → 1re pose → 1re amélioration → Aurore), LogEconomyEvent sur l'argent.
