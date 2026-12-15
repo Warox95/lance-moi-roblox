@@ -79,7 +79,12 @@ local function exhibit(slot, item, plot, index)
 	figure:SetAttribute("ItemId", item.id)
 	figure:AddTag("Exhibit")
 	local root = figure.PrimaryPart
-	slot.Color = rarity.color:Lerp(Color3.new(1, 1, 1), 0.35)
+	if slot:GetAttribute("BaseColor") == nil then
+		slot:SetAttribute("BaseColor", slot.Color)
+		slot:SetAttribute("BaseMaterial", slot.Material.Name)
+	end
+	slot.Color = rarity.color
+	slot.Material = Enum.Material.Neon
 	if rarity.index >= 3 then
 		local light = Instance.new("PointLight")
 		light.Color, light.Range, light.Brightness =
@@ -125,6 +130,10 @@ function Plots.refresh(player, profile)
 		end
 		if id and not figure and Items.ById[id] then
 			exhibit(slot, Items.ById[id], plot, index)
+		end
+		if not slot:FindFirstChild("Exhibit") and slot:GetAttribute("BaseColor") then
+			slot.Color = slot:GetAttribute("BaseColor")
+			slot.Material = Enum.Material[slot:GetAttribute("BaseMaterial")]
 		end
 	end
 end

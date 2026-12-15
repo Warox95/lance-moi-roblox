@@ -23,7 +23,7 @@ local function box(parent, size, position, color)
 	return frame
 end
 
-local open = box(gui, UDim2.fromOffset(130, 44), UDim2.new(1, -142, 0, 64), Color3.fromHex("#FF7AB8"))
+local open = box(gui, UDim2.fromOffset(130, 44), UDim2.new(0, 12, 0.5, -22), Color3.fromHex("#FF7AB8"))
 open.Text = "Boutique"
 local panel = box(
 	gui,
