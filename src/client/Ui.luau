@@ -134,6 +134,32 @@ function Ui.popup(anchor, caption, color)
 	game:GetService("Debris"):AddItem(label, 1)
 end
 
+-- Pluie de confettis depuis le haut du centre : fête une étape réussie.
+function Ui.confetti(screen)
+	local colors = { Ui.gold, Ui.pink, Ui.mint, Ui.blue, Ui.orange, Ui.purple }
+	for i = 1, 36 do
+		local bit = Instance.new("Frame")
+		bit.BorderSizePixel = 0
+		bit.AnchorPoint = Vector2.new(0.5, 0.5)
+		bit.Size = UDim2.fromOffset(math.random(8, 13), math.random(14, 22))
+		bit.BackgroundColor3 = colors[i % #colors + 1]
+		bit.Position = UDim2.fromScale(0.5, 0.32)
+		bit.Rotation = math.random(0, 360)
+		bit.ZIndex = 30
+		bit.Parent = screen
+		local x = math.random() - 0.5
+		Ui.tween(bit, 0.3, { Position = UDim2.fromScale(0.5 + x * 0.5, 0.12 - 0.1 * math.random()) })
+		task.delay(
+			0.3,
+			Ui.tween,
+			bit,
+			1.3,
+			{ Position = UDim2.fromScale(0.5 + x, 1.1), Rotation = bit.Rotation + 540 }
+		)
+		game:GetService("Debris"):AddItem(bit, 1.7)
+	end
+end
+
 -- Compteur qui roule jusqu'à la nouvelle valeur (instant = sans animation, pour les mises à jour par frame).
 local rolling = {}
 function Ui.roll(label, value, suffix, instant)
