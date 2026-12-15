@@ -8,7 +8,7 @@ function Flight.apogee(power: number, quality: number, force: number?)
 	return (1 + 0.125 * math.log(1 + (force or 0) / 50)) * 420 * 1.28 ^ (power - 1) * (0.6 + 0.4 * quality)
 end
 function Flight.destination(peak: number)
-	local found = 2
+	local found = 5 -- toujours une planète : la Lune au minimum
 	for i, layer in Layers do
 		if layer.land and peak >= layer.startY then
 			found = i
@@ -16,9 +16,9 @@ function Flight.destination(peak: number)
 	end
 	return found
 end
--- Vol total de 9 s (Mer de Nuages) à 15 s (Nébuleuse).
+-- Vol total de 9 s (Lune) à 12 s (Nébuleuse).
 function Flight.landingTime(level: number)
-	return Flight.takeoff + 4.5 + level
+	return Flight.takeoff + 4.5 + (level - 3)
 end
 -- Progression affichée (atmosphères, couches passées) : monte au décollage puis défile jusqu'à la puissance.
 function Flight.altitudeAt(plan: Plan, t: number)

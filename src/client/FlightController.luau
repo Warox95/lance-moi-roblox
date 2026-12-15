@@ -400,8 +400,8 @@ function Controller.start(remotes, hud)
 			root.AssemblyLinearVelocity = Vector3.zero
 			root.AssemblyAngularVelocity = Vector3.zero
 			local side = CFrame.lookAt(
-				pos + Vector3.new(20, 40 - height * 0.5, 110),
-				pos + Vector3.new(60, -80 - height * 0.5, 0)
+				pos + Vector3.new(-48, 22 - height * 0.4, 6),
+				pos + Vector3.new(50, -30 - height * 0.4, 0)
 			)
 			local below = CFrame.lookAt(pos + Vector3.new(0, -26, 30), pos)
 			local blend = math.clamp((t - Flight.takeoff + 0.7) / 0.7, 0, 1)

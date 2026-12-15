@@ -15,7 +15,7 @@ return {
 		name = "Mer de Nuages",
 		accent = Color3.fromHex("75DEFF"),
 		startY = 250,
-		land = true,
+		land = false,
 		skyColor = Color3.fromHex("B6ECFF"),
 		rarityRange = { 1, 3 },
 	},
