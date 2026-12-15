@@ -7,6 +7,7 @@ Jeu en cours : **Lance-moi !** (catapulte vers l'espace + drops rares + base). G
 S1 · prototype gris jouable dans Studio (Codex code, Claude relit).
 
 ## Fil des agents
+- 2026-12-15 · claude · Lance-moi S5/S5b/S5c relu · build, selene, stylua, luau-lsp et simulation Lune OK, 2 bugs corrigés (montée > 30 s, île après Super-saut) ; pas de test Studio (session cloud).
 - 2026-12-15 · codex · Lance-moi S5 · vol pilotable et collecte serveur, trois vols Studio dont un guidé pour les cinq bonus, build et sauvegarde locale vérifiés.
 - 2026-12-15 · codex · Lance-moi S4, profil v3 · build et tests Studio solo réussis, groupe simulé, scripts vérifiés en mode édition.
 - 2026-12-15 · codex · Test Studio de Lance-moi ! en mémoire, migration v1 simulée et cadence corrigée (8 taps/s), build et sauvegarde locale réussis.
