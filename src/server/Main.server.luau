@@ -19,6 +19,9 @@ for _, name in
 		"State",
 		"Toast",
 		"Launched",
+		"Effect",
+		"Drop",
+		"News",
 	}
 do
 	local event = Instance.new("RemoteEvent")

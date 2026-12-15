@@ -73,3 +73,16 @@ Objectif : le même ressenti et les mêmes boucles que les simulateurs du haut d
 
 ### Mesure
 - AnalyticsService : entonnoir d'accueil (arrivée → 1er lancer → 1re capsule → 1re pose → 1re amélioration → Aurore), LogEconomyEvent sur l'argent.
+
+## Cahier S2b · entraînement et planètes visibles (retour de l'utilisateur après test, 15/12, PRIORITAIRE)
+### Entraînement (boucle courte « simulateur », dopamine toutes les secondes)
+- Nouvelle stat **Force des jambes** (profil `force`). Bouton « ENTRAÎNE-TOI » (tap/clic, aussi touche E) : chaque tap donne `gainParTap = équipement × bonus trampoline × bonus Saut quantique`. Serveur autoritaire, au plus 8 taps/s comptés.
+- **Trampoline** dans chaque base : taper en étant dessus = ×2, le personnage rebondit à chaque tap (animation saut).
+- **Équipement de saut** (10 paliers achetés avec l'argent, `Config/Gear.luau`) : Baskets (×1), Ressorts (×2), Chaussons à bulles (×4), Bottes-ressort (×8), Bottes fusée (×16), … jusqu'à ×1000 ; coûts croissants calés pour qu'on achète le suivant toutes les 3 à 6 min au début.
+- **Effet sur le vol** : sommet × `(1 + 0,35 × ln(1 + force/50))` en plus de la Puissance de la catapulte (Force 1 000 ≈ ×2, Force 100 000 ≈ ×3,7). Afficher sur le pad « Prochain lancer : ~X m » qui monte pendant qu'on s'entraîne.
+- Dopamine : « +N 💪 » qui saute à chaque tap, barre de **palier** (Débutant, Sauteur, Kangourou, Catapulte humaine, Fusée, Comète, Étoile…) avec bannière + son à chaque palier franchi, compteur qui roule.
+- Entraînement automatique : débloqué gratuitement au 1er Saut quantique (plus tard aussi en pass).
+### Planètes visibles et atteignables
+- Dès la base, on voit dans le ciel la Lune, la Planète rouge, la planète à Anneaux et la Nébuleuse (côté client, effet de profondeur : chaque planète reste visible même très loin, sa taille apparente grandit à mesure qu'on monte, elle domine l'écran quand on atteint sa couche).
+- Quand le sommet atteint la couche d'une planète, on la frôle : la caméra la montre en gros, bannière « TU AS ATTEINT LA LUNE ! », annonce serveur la première fois.
+- L'altimètre affiche la planète suivante et le « ~X m » du prochain lancer, pour qu'on voie qu'on s'en rapproche.

@@ -12,6 +12,9 @@ function Plots.init(plots, unplaceCallback)
 	remove = unplaceCallback
 end
 
+function Plots.position(player, slot)
+	return assigned[player].slots[slot].Position + Vector3.yAxis * 4
+end
 function Plots.origin(player)
 	local plot = assigned[player]
 	return plot and plot.pad.Position + Vector3.new(0, plot.pad.Size.X / 2 + 3, 0)
@@ -46,7 +49,12 @@ function Plots.assign(player)
 			plot.owner = player
 			plot.ownerLabel.Text = "Base de " .. player.DisplayName
 			local function spawnHere(character)
-				positionCharacter(player, character, 8)
+				-- CharacterAdded précède parfois le placement du moteur sur le SpawnLocation.
+				while player.Character == character and not character:IsDescendantOf(workspace) do
+					task.wait()
+				end
+				game:GetService("RunService").Heartbeat:Wait()
+				positionCharacter(player, character, 5)
 			end
 			plot.connection = player.CharacterAdded:Connect(spawnHere)
 			if player.Character then

@@ -8,10 +8,12 @@ function Flight.ascentTime(apogee: number)
 	return 4 + 3.2 * math.log(1 + apogee / 150)
 end
 function Flight.totalTime(plan: Plan)
-	return plan.tUp + 4.5
+	return plan.tUp + 4.95
 end
 function Flight.altitudeAt(plan: Plan, t: number)
+	-- 600 ms à un quart de vitesse après le sommet.
 	local dt = t - plan.tUp
+	dt -= math.clamp(dt, 0, 0.6) * 0.75
 	if dt <= 0 then
 		return plan.apogee * (1 - math.clamp(dt / plan.tUp, -1, 0) ^ 2)
 	end

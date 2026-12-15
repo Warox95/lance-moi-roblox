@@ -9,6 +9,7 @@ local Upgrades = require(Config:WaitForChild("Upgrades"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Flight = require(Shared:WaitForChild("Flight"))
 
+local fx = require(script.Parent.Effects)
 local Hud = {}
 local rgb = Color3.fromRGB
 local ink, slate, blue, mint, gold =
@@ -60,12 +61,15 @@ local function flash(gui, caption, color, duration)
 end
 
 function Hud.start(remotes)
+	fx.start(remotes)
 	local api = {}
+	local charging
 	local player = Players.LocalPlayer
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "LanceMoi"
 	screen.ResetOnSpawn = false
 	screen.Parent = player:WaitForChild("PlayerGui")
+	require(script.Parent:WaitForChild("Reveal"))(screen, remotes, box, center, flash)
 	local state, held, menu
 	local flying = false
 	local cash = box(screen, "TextLabel", offset(6, 5), offset(112, 34), ink, "…")
@@ -121,7 +125,10 @@ function Hud.start(remotes)
 	cap.Parent = controls
 	local hint = box(controls, "TextLabel", scale(0, 0), UDim2.new(1, 0, 0, 30), ink, "Chargement…")
 	local gauge = box(controls, "Frame", scale(0.08, 0.34), scale(0.84, 0.13), slate)
-	box(gauge, "Frame", scale(0.85, 0), scale(0.15, 1), gold)
+	local zone = box(gauge, "Frame", scale(0.85, 0), scale(0.15, 1), gold)
+	local glow = Instance.new("UIStroke")
+	glow.Color = gold
+	glow.Parent = zone
 	local needle = center(box(gauge, "Frame", scale(0, 0.5), offset(6, 21), Color3.new(1, 1, 1)))
 	local launch = box(controls, "TextButton", scale(0.06, 0.55), scale(0.88, 0.45), mint, "LANCE-MOI !  [F]")
 	launch.TextColor3 = ink
@@ -146,6 +153,18 @@ function Hud.start(remotes)
 	banner.Visible = false
 	function api.toast(message, color)
 		flash(toast, message, color, 2.4)
+	end
+	function api.perfect()
+		local wash = box(screen, "Frame", scale(0, 0), scale(1, 1), gold)
+		wash.BackgroundTransparency = 0.5
+		fx.tween(wash, 0.32, { BackgroundTransparency = 1 })
+		game:GetService("Debris"):AddItem(wash, 0.35)
+		flash(banner, "PARFAIT !", gold, 1.35)
+		local pulse = Instance.new("UIScale")
+		pulse.Scale = 0.45
+		pulse.Parent = banner
+		fx.tween(pulse, 0.42, { Scale = 1 }, Enum.EasingStyle.Back)
+		game:GetService("Debris"):AddItem(pulse, 0.5)
 	end
 	function api.banner(message)
 		flash(banner, message, mint, 1.35)
@@ -335,10 +354,11 @@ function Hud.start(remotes)
 	button.UIButton = launch
 	button.Parent = action
 	action.Pressed:Connect(function()
-		if flying or menu or held or not state then
+		if flying or menu or held or not state or screen:FindFirstChild("Reveal") then
 			return
 		end
 		held = os.clock()
+		charging = fx.sound("charge")
 		launch.Text = "RELÂCHE !"
 		remotes.ChargeStart:FireServer()
 	end)
@@ -347,17 +367,30 @@ function Hud.start(remotes)
 			return
 		end
 		held = nil
+		if charging then
+			charging:Stop()
+		end
 		launch.Text = "LANCE-MOI !  [F]"
 		remotes.Release:FireServer()
 	end)
 	context.Parent = screen
-	RunService.RenderStepped:Connect(function()
+	RunService:BindToRenderStep("Charge", Enum.RenderPriority.Camera.Value + 2, function()
 		if held then
 			local elapsed = os.clock() - held
 			local quality = Flight.chargeQuality(elapsed)
+			local pulse = 0.5 + 0.5 * math.sin(elapsed * 24)
+			glow.Thickness = 1 + pulse * 4
+			gauge.Size = scale(0.84, 0.13 + 0.035 * pulse)
+			workspace.CurrentCamera.CFrame *= CFrame.Angles(
+				math.sin(elapsed * 80) * quality * 0.009,
+				math.cos(elapsed * 65) * quality * 0.009,
+				0
+			)
 			needle.Position = scale(1 - math.abs(elapsed % 1.6 / 0.8 - 1), 0.5)
 			launch.BackgroundColor3 = quality == 1 and gold or mint
 		elseif needle.Position.X.Scale ~= 0 then
+			glow.Thickness = 1
+			gauge.Size = scale(0.84, 0.13)
 			needle.Position = scale(0, 0.5)
 			launch.BackgroundColor3 = mint
 		end

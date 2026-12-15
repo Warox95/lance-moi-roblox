@@ -1,7 +1,7 @@
 # Roblox Games — règles de l'équipe
 
 Jeux Roblox écrits en Luau. Code dans `src/` (synchronisé dans Studio par Rojo : `rojo serve`), un dossier par jeu si plusieurs.
-Studio est piloté en direct par le serveur MCP officiel `Roblox_Studio` (lire l'arbre, exécuter du Luau, éditer des scripts, lancer un test).
+Une seule fenêtre Studio (celle de l utilisateur, synchro Rojo) : ne jamais en ouvrir une autre. Studio est piloté en direct par le serveur MCP officiel `Roblox_Studio` (lire l'arbre, exécuter du Luau, éditer des scripts, lancer un test).
 Outils (rokit.toml) : `rojo`, `selene` (lint), `stylua` (format), `luau-lsp` (types). Suivi : `docs/` (00 Tableau de bord, 01 Décisions, 02 Idées de jeux).
 
 ## Tokens Claude : priorité n°1

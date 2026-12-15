@@ -1,0 +1,118 @@
+local config = game.ReplicatedStorage.Shared.Config
+local items = require(config.Items).ById
+local rarities = require(config.Rarities)
+local lore = require(config.Lore)
+local fx = require(script.Parent.Effects)
+local scale = UDim2.fromScale
+local ink = Color3.fromRGB(13, 16, 42)
+local white = Color3.new(1, 1, 1)
+return function(screen, events, box, center, flash)
+	local card = box(screen, "TextLabel", scale(0.02, 0.2), scale(0.35, 0.11), ink, "")
+	card.Visible = false
+	local news = center(box(screen, "TextLabel", scale(0.5, 0.055), UDim2.new(0.74, 0, 0, 32), ink, ""))
+	news.ZIndex = 30
+	news.Visible = false
+	local rainbow = Instance.new("UIGradient")
+	local keys = {}
+	for i = 0, 6 do
+		table.insert(keys, ColorSequenceKeypoint.new(i / 6, Color3.fromHSV(i / 6, 0.64, 1)))
+	end
+	rainbow.Color = ColorSequence.new(keys)
+	rainbow.Parent = news
+	events.News.OnClientEvent:Connect(function(message, color, cosmic)
+		rainbow.Enabled = cosmic == true
+		flash(news, message, cosmic and white or color, 3)
+		pcall(function()
+			game:GetService("TextChatService").TextChannels.RBXGeneral:DisplaySystemMessage(message)
+		end)
+	end)
+	events.Drop.OnClientEvent:Connect(function(kind, entries)
+		local best = entries[1]
+		for _, entry in entries do
+			if rarities[items[entry.id].rarity].index > rarities[items[best.id].rarity].index then
+				best = entry
+			end
+		end
+		local item = items[best.id]
+		local rarity = rarities[item.rarity]
+		fx.sound("capsule")
+		if kind == "Vol" then
+			flash(card, item.name .. "\n" .. item.rarity, rarity.color, 1.5)
+			return
+		end
+		local previous = screen:FindFirstChild("Reveal")
+		if previous then
+			previous:Destroy()
+		end
+		local cover = box(screen, "TextButton", scale(0, 0), scale(1, 1), ink, "")
+		cover.Name = "Reveal"
+		cover.ZIndex = 15
+		cover.AutoButtonColor = false
+		cover.BackgroundTransparency = 0.08
+		cover.Activated:Connect(function()
+			cover:Destroy()
+		end)
+		game:GetService("Debris"):AddItem(cover, 1.95)
+		local function label(y, w, h, text, color)
+			local obj = center(box(cover, "TextLabel", scale(0.5, y), scale(w, h), ink, text))
+			obj.BackgroundTransparency = 1
+			obj.TextColor3 = color
+			obj.TextWrapped = true
+			return obj
+		end
+		label(
+			0.14,
+			0.85,
+			0.09,
+			if kind == "Sommet"
+				then "BUTIN DU SOMMET"
+				elseif kind == "Retour" then "CAPSULES  ×" .. #entries
+				else "JOUR 7",
+			white
+		)
+		label(0.92, 0.7, 0.06, "Toucher pour passer", white)
+		local egg = center(box(cover, "Frame", scale(0.5, 0.48), scale(0.45, 0.32), white))
+		local aspect = Instance.new("UIAspectRatioConstraint")
+		aspect.AspectRatio = 0.74
+		aspect.Parent = egg
+		egg.UICorner.CornerRadius = UDim.new(0.5, 0)
+		box(egg, "Frame", scale(0, 0.42), scale(1, 0.16), rarity.color)
+		local start = os.clock()
+		while cover.Parent and os.clock() - start < 0.24 + rarity.index * 0.065 do
+			egg.Rotation = math.sin((os.clock() - start) * 55) * 17
+			task.wait()
+		end
+		if not cover.Parent then
+			return
+		end
+		egg:Destroy()
+		fx.sound("reveal", rarity.index)
+		cover.BackgroundColor3 = rarity.color
+		fx.tween(cover, 0.42, { BackgroundColor3 = ink })
+		for i = 1, 16 do
+			local angle = i * math.pi / 8
+			local spark = center(box(cover, "Frame", scale(0.5, 0.5), UDim2.fromOffset(10, 10), rarity.color))
+			fx.tween(
+				spark,
+				0.5,
+				{ Position = scale(0.5 + 0.48 * math.cos(angle), 0.5 + 0.46 * math.sin(angle)), BackgroundTransparency = 1 }
+			)
+		end
+		for i, entry in entries do
+			local obj = items[entry.id]
+			local name = label(
+				0.24 + (i - 0.5) * 0.4 / #entries,
+				0.94,
+				0.36 / #entries,
+				obj.name .. " • " .. obj.rarity .. (entry.new and "  ★ NOUVEAU !" or ""),
+				rarities[obj.rarity].color
+			)
+			name.UITextSizeConstraint.MaxTextSize = 32
+			local pulse = Instance.new("UIScale")
+			pulse.Scale = 0.5
+			pulse.Parent = name
+			fx.tween(pulse, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
+		end
+		label(0.75, 0.84, 0.21, lore[best.id], white)
+	end)
+end

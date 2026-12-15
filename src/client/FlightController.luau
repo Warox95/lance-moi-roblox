@@ -5,6 +5,7 @@ local shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Flight = require(shared.Flight)
 local Layers = require(shared.Config.Layers)
 local player = Players.LocalPlayer
+local fx = require(script.Parent.Effects)
 local Controller = {}
 
 local function ball(parent, name, size, color)
@@ -91,9 +92,11 @@ function Controller.start(remotes, hud)
 		local chute
 		human.PlatformStand = true
 		camera.CameraType = Enum.CameraType.Scriptable
+		local oldFov = camera.FieldOfView
+		fx.sound("whoosh")
 		hud.flight(true)
 		if plan.quality == 1 then
-			hud.banner("PARFAIT !")
+			hud.perfect()
 		end
 		stop = function()
 			stop = nil
@@ -105,7 +108,13 @@ function Controller.start(remotes, hud)
 				root.AssemblyAngularVelocity = Vector3.zero
 				human.PlatformStand = false
 			end
+			camera.FieldOfView = oldFov
 			camera.CFrame = oldFrame
+			if root.Parent and human.Health > 0 then
+				local initial = human.CameraOffset
+				human.CameraOffset = initial - Vector3.yAxis * 0.85
+				fx.tween(human, 0.46, { CameraOffset = initial }, Enum.EasingStyle.Back)
+			end
 			camera.CameraType = oldType
 			updateSky(0)
 			hud.altitude(0)
@@ -117,6 +126,9 @@ function Controller.start(remotes, hud)
 				stop()
 				return
 			end
+			camera.FieldOfView = 70
+				+ 25 * math.clamp(math.min(t / 0.1, (1 - t) / 0.9), 0, 1)
+				- 16 * math.clamp(1 - math.abs(t - plan.tUp - 0.45) / 0.55, 0, 1)
 			local y = Flight.altitudeAt(plan, t)
 			if t < plan.tUp then
 				-- With the camera looking up, screen-up points towards positive Z.
@@ -144,6 +156,7 @@ function Controller.start(remotes, hud)
 			local layer = updateSky(y)
 			if layer > highest then
 				highest = layer
+				fx.sound("layer")
 				hud.banner(string.upper(Layers[layer].name) .. " !")
 			end
 			hud.altitude(y)

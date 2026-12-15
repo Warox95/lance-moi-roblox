@@ -12,13 +12,16 @@ for _, name in
 		"State",
 		"Toast",
 		"Launched",
+		"Effect",
+		"Drop",
+		"News",
 	}
 do
 	events:WaitForChild(name)
 end
 local shared = storage:WaitForChild("Shared")
 local config = shared:WaitForChild("Config")
-for _, name in { "Layers", "Items", "Rarities", "Upgrades" } do
+for _, name in { "Layers", "Items", "Rarities", "Upgrades", "Sounds", "Lore" } do
 	config:WaitForChild(name)
 end
 local hud = require(script.Parent:WaitForChild("Hud")).start(events)

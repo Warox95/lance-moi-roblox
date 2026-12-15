@@ -107,6 +107,7 @@ function Economy.start(events, listen)
 		end
 		p.cash -= cost
 		p[kind] += 1
+		events.Effect:FireClient(player, "purchase")
 		Economy.push(player, kind == "slots")
 	end)
 	task.spawn(function()
@@ -115,8 +116,10 @@ function Economy.start(events, listen)
 			for _, player in game:GetService("Players"):GetPlayers() do
 				local p = Data.get(player)
 				if p and next(p.placed) then
-					for _, id in p.placed do
-						p.cash += values.incomeOf(id)
+					for slot, id in p.placed do
+						local amount = values.incomeOf(id)
+						p.cash += amount
+						events.Effect:FireClient(player, "income", amount, Plots.position(player, slot))
 					end
 					Economy.push(player)
 				end

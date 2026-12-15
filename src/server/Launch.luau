@@ -2,8 +2,7 @@ local shared = game:GetService("ReplicatedStorage").Shared
 local Flight = require(shared.Flight)
 local Loot = require(shared.Loot)
 local Layers = require(shared.Config.Layers)
-local Items = require(shared.Config.Items)
-local Rarities = require(shared.Config.Rarities)
+
 local Upgrades = require(shared.Config.Upgrades)
 local Data = require(script.Parent.PlayerData)
 local Economy = require(script.Parent.Economy)
@@ -30,20 +29,7 @@ local function onPad(player)
 	local origin = Plots.origin(player)
 	return root and origin and (root.Position - origin).Magnitude <= 11
 end
-local function grant(p, id)
-	p.inv[id] = (p.inv[id] or 0) + 1
-	p.seen[id] = true
-end
-local function announce(player, id, prefix)
-	local item = Items.ById[id]
-	local rarity = Rarities[item.rarity]
-	local message = prefix .. item.name .. " • " .. item.rarity
-	if rarity.index >= 5 then
-		events.Toast:FireAllClients(player.DisplayName .. " • " .. message, rarity.color)
-	else
-		events.Toast:FireClient(player, message, rarity.color)
-	end
-end
+local Drops = require(script.Parent.Drops)
 local function release(player)
 	local start = charging[player]
 	charging[player] = nil
@@ -82,7 +68,10 @@ local function release(player)
 	end
 	p.best = math.max(p.best, height)
 	p.launches += 1
-	grant(p, plan.topRoll)
+	plan.discovery = not p.seen[plan.topRoll]
+	local top = Drops.grant(p, plan.topRoll)
+	plan.group = {}
+	events.Effect:FireAllClients("launch", player, plan.origin, plan.total)
 	plan.start = workspace:GetServerTimeNow()
 	flights[player] = plan
 	events.Launched:FireClient(player, plan)
@@ -95,13 +84,17 @@ local function release(player)
 			end
 		end)
 	end
-	task.delay(plan.tUp, function()
+	task.delay(plan.tUp + 0.6, function()
 		if flights[player] == plan then
-			announce(player, plan.topRoll, "Sommet • ")
+			Drops.show(events, player, top, "Sommet")
 		end
 	end)
 	task.delay(plan.total, function()
 		if flights[player] == plan then
+			events.Effect:FireAllClients("landing", player, plan.origin, plan.discovery)
+			if #plan.group > 0 then
+				events.Drop:FireClient(player, "Retour", plan.group)
+			end
 			flights[player] = nil
 			Plots.home(player)
 		end
@@ -142,12 +135,14 @@ local function collect(player, id)
 	orb.taken = true
 	if orb.capsule then
 		local item = Loot.roll(orb.layer, p.luck, rng)
-		grant(p, item)
-		announce(player, item, "Capsule • ")
+		plan.discovery = plan.discovery or not p.seen[item]
+		local entry = Drops.grant(p, item)
+		table.insert(plan.group, entry)
+		Drops.show(events, player, entry, "Vol")
 	else
 		local coins = math.floor(3 * 1.8 ^ (orb.layer - 1))
 		p.cash += coins
-		events.Toast:FireClient(player, "+" .. coins .. " $", Color3.fromRGB(255, 215, 70))
+		events.Effect:FireClient(player, "coin", coins, orb.position)
 	end
 	Economy.push(player)
 end
