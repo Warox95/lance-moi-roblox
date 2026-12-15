@@ -70,35 +70,41 @@ function Plots.assign(player)
 	return false
 end
 
+local Creatures = require(game:GetService("ReplicatedStorage").Shared.Creatures)
+
 local function exhibit(slot, item, plot, index)
-	local figure = Instance.new("Part")
+	local rarity = Rarities[item.rarity]
+	local figure = Creatures.build(item, slot.CFrame * CFrame.new(0, 3, 0))
 	figure.Name = "Exhibit"
 	figure:SetAttribute("ItemId", item.id)
-	figure.Shape = Enum.PartType.Ball
-	figure.Size = Vector3.new(3, 3, 3)
-	figure.Anchored = true
-	figure.CanCollide = false
-	figure.Color = item.color
-	figure.CFrame = slot.CFrame * CFrame.new(0, 2.4, 0)
-	World.label(figure, item.name .. "\n" .. item.rarity, Rarities[item.rarity].color, 3, 23)
+	figure:AddTag("Exhibit")
+	local root = figure.PrimaryPart
+	slot.Color = rarity.color:Lerp(Color3.new(1, 1, 1), 0.35)
+	if rarity.index >= 3 then
+		local light = Instance.new("PointLight")
+		light.Color, light.Range, light.Brightness =
+			rarity.color, 6 + rarity.index * 2, 1 + rarity.index * 0.3
+		light.Parent = root
+	end
+	World.label(root, item.name .. "\n" .. item.rarity, rarity.color, 3, 23)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = "Retirer"
 	prompt.ObjectText = item.name
 	prompt.MaxActivationDistance = 6
 	prompt.RequiresLineOfSight = false
 	prompt.Triggered:Connect(function(player)
-		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		local body = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		if
 			player == plot.owner
-			and root
+			and body
 			and figure.Parent == slot
-			and (root.Position - figure.Position).Magnitude <= 8
+			and (body.Position - figure:GetPivot().Position).Magnitude <= 8
 		then
 			remove(player, index)
 		end
 	end)
 	prompt.KeyboardKeyCode = Enum.KeyCode.R
-	prompt.Parent = figure
+	prompt.Parent = root
 	figure.Parent = slot
 end
 
