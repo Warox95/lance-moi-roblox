@@ -77,6 +77,7 @@ local function burst(pos, fire)
 	emitter.Parent = anchor(pos)
 	emitter:Emit(fire and 64 or 18)
 end
+fx.burst = burst
 local function launch(player, pos, duration)
 	local wave = anchor(pos - Vector3.yAxis * 2.85)
 	wave.Shape = Enum.PartType.Cylinder

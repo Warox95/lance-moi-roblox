@@ -219,6 +219,7 @@ function Controller.start(remotes, hud)
 		end
 		local walk = Vector3.zero
 		local collected = false
+		local landed = false
 		local function take()
 			if hud.pickup.Visible then
 				collected = true
@@ -353,11 +354,20 @@ function Controller.start(remotes, hud)
 						take()
 					end
 				end
-				local shake = scene(elapsed, collected, back > 0)
+				-- Atterrissage : écrasement puis rebond amorti, poussière et courte secousse.
+				if not landed then
+					landed = true
+					fx.burst(center - Vector3.yAxis * 2, false)
+				end
+				local impact = math.max(0, 1 - elapsed / 0.6)
+				local squash = math.sin(elapsed * 16) * impact
+				local shake = scene(elapsed, collected, back > 0) + 0.5 * impact * impact
 				local pos = center + walk:Lerp(Vector3.new(0, 1, -5), math.min(1, back * 1.6))
 				local fade = math.clamp((back - 0.65) / 0.35, 0, 1)
 				pos = pos:Lerp(origin, fade * fade)
-				root.CFrame = CFrame.new(pos) * CFrame.Angles(0, back * math.pi * 4, 0)
+				root.CFrame = CFrame.new(pos - Vector3.yAxis * 0.9 * squash)
+					* CFrame.Angles(0, back * math.pi * 4, 0)
+					* CFrame.Angles(-0.35 * math.max(0, squash), 0, 0)
 				root.AssemblyLinearVelocity = Vector3.zero
 				root.AssemblyAngularVelocity = Vector3.zero
 				camera.CFrame = (landingView * CFrame.new(0, shake * math.sin(elapsed * 94), -back * 12)):Lerp(
@@ -376,9 +386,13 @@ function Controller.start(remotes, hud)
 			local takeoff = t < Flight.takeoff
 			if takeoff then
 				-- Décollage non jouable : saut du pad, traversée des nuages, la caméra suit par en dessous.
-				pos = origin + Vector3.yAxis * y
-				look = CFrame.lookAt(pos, pos + Vector3.yAxis, Vector3.xAxis)
-					* CFrame.Angles(-math.pi / 2, 0, 0)
+				-- Anticipation accroupie sur le pad, puis vrille pendant la montée (la traînée vient d'Effects).
+				local crouch = math.max(0, 1 - t / 0.18)
+				local twirl = math.min(1, t / Flight.takeoff)
+				pos = origin + Vector3.yAxis * (y - 1.2 * crouch)
+				look = CFrame.Angles(0, 2 * math.pi * twirl * twirl * (3 - 2 * twirl), 0)
+					* CFrame.lookAt(Vector3.zero, Vector3.yAxis, Vector3.xAxis)
+					* CFrame.Angles(-math.pi / 2 - 0.4 * crouch, 0, 0)
 			else
 				-- Deux axes : haut/bas (hauteur) et gauche/droite (profondeur), vitesses lissées envoyées au serveur.
 				local ease = math.min(1, dt * 8)
@@ -394,8 +408,8 @@ function Controller.start(remotes, hud)
 				local spin = math.clamp((state.spin - t) * 2, 0, 1) * 2 * math.pi
 				look = CFrame.lookAt(pos, pos + Vector3.xAxis)
 					* CFrame.Angles(
-						-math.pi / 2 + speed / Flight.climb * 0.4,
-						sideSpeed / Flight.climb * 0.3,
+						-math.pi / 2 + speed / Flight.climb * 0.4 + 0.04 * math.sin(t * 3.3),
+						sideSpeed / Flight.climb * 0.45 + 0.08 * math.sin(t * 2.4),
 						spin
 					)
 				draw(t, pos, height, state, side)

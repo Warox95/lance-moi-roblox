@@ -134,6 +134,37 @@ function Ui.popup(anchor, caption, color)
 	game:GetService("Debris"):AddItem(label, 1)
 end
 
+-- Compteur qui roule jusqu'à la nouvelle valeur (instant = sans animation, pour les mises à jour par frame).
+local rolling = {}
+function Ui.roll(label, value, suffix, instant)
+	suffix = suffix or ""
+	local number = label:FindFirstChild("Roll")
+	if not number then
+		number = Instance.new("NumberValue")
+		number.Name = "Roll"
+		number.Value = value
+		number.Parent = label
+		number.Changed:Connect(function(current)
+			label.Text = Ui.short(current) .. label:GetAttribute("Suffix")
+		end)
+		label.Destroying:Connect(function()
+			rolling[label] = nil
+		end)
+	end
+	label:SetAttribute("Suffix", suffix)
+	if rolling[label] then
+		rolling[label]:Cancel()
+		rolling[label] = nil
+	end
+	if instant or number.Value == value then
+		number.Value = value
+		label.Text = Ui.short(value) .. suffix
+		return
+	end
+	rolling[label] = TweenService:Create(number, TweenInfo.new(0.6, Enum.EasingStyle.Quad), { Value = value })
+	rolling[label]:Play()
+end
+
 -- Colonne de gros boutons ronds à gauche (icône + texte), réduite si l'écran est bas (mobile).
 function Ui.column(screen)
 	local column = Instance.new("Frame")
@@ -198,6 +229,15 @@ function Ui.window(parent, pos, size, caption)
 	local close = Ui.box(frame, "TextButton", UDim2.new(1, -50, 0, 6), UDim2.fromOffset(42, 42), Ui.red, "X")
 	close.UICorner.CornerRadius = UDim.new(0.5, 0)
 	close.UITextSizeConstraint.MaxTextSize = 28
+	-- Apparition en rebond à chaque ouverture.
+	local pop = Instance.new("UIScale")
+	pop.Parent = frame
+	frame:GetPropertyChangedSignal("Visible"):Connect(function()
+		if frame.Visible then
+			pop.Scale = 0.7
+			Ui.tween(pop, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
+		end
+	end)
 	return frame, title, close
 end
 

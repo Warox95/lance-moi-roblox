@@ -115,11 +115,11 @@ function Hud.start(remotes)
 		end
 		groundPower = value
 		if not flying then
-			altitude.Text = Ui.short(value)
+			Ui.roll(altitude, value)
 		end
 	end
 	function api.altitude(y)
-		altitude.Text = Ui.short(if flying or y > 0 then y * 10 else groundPower)
+		Ui.roll(altitude, if flying or y > 0 then y * 10 else groundPower, "", true)
 		local i = 1
 		while Layers[i + 1] and Layers[i + 1].startY <= y do
 			i += 1
@@ -678,7 +678,7 @@ function Hud.start(remotes)
 		for _, id in state.placed do
 			rate += Economy.rate(id, state)
 		end
-		cash.Text = Ui.short(state.cash) .. " $"
+		Ui.roll(cash, state.cash, " $")
 		income.Text = string.format("+%.1f $/s", rate)
 		api.training(state.force, state.reps)
 		draw()
