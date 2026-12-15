@@ -1,4 +1,5 @@
 return {
+	ambient = { "", "", "", "", "", "", "", "" },
 	charge = "",
 	whoosh = "",
 	coin = "",

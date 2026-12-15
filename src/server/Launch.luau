@@ -45,13 +45,14 @@ local function launch(player, quality, bonus)
 		pickups = {},
 		radius = Upgrades.magnet.radius(p.magnet) + 2 * values.count(p, "magnet"),
 	}
-	plan.total = Flight.totalTime(plan)
+	plan.landAt = Flight.landingTime(plan)
+	plan.total = plan.landAt + Flight.destinationTime
 	Course.build(plan, rng)
 	Progress.step(player, p, 2)
 	Progress.advance(events, player, p, 1)
 	p.launches += 1
 	plan.group = {}
-	events.Effect:FireAllClients("launch", player, plan.origin, plan.total)
+	events.Effect:FireAllClients("launch", player, plan.origin, plan.landAt)
 	plan.start = workspace:GetServerTimeNow()
 	held[player] = nil
 	flights[player] = plan
@@ -81,9 +82,8 @@ local function fragment(player, p, plan, i)
 	end
 	Economy.push(player)
 	if i >= 5 and previous < layer.startY then
-		local destinations = { "la Lune", "la Planète rouge", "les Anneaux", "la Nébuleuse" }
 		events.News:FireAllClients(
-			player.DisplayName .. " a atteint " .. destinations[i - 4] .. " pour la première fois !",
+			player.DisplayName .. " a atteint " .. layer.name .. " pour la première fois !",
 			Color3.fromHex("77F5EC")
 		)
 	end
@@ -125,11 +125,15 @@ local function step(player, plan, t, pos, turbo)
 		if reached >= 5 then
 			p.moon = true
 		end
-		Drops.show(events, player, plan.top, "Vol")
+		state.summit = plan.top.id
 		Economy.push(player)
 	end
+	if plan.top and not plan.revealed and t >= plan.landAt + 1.25 then
+		plan.revealed = true
+		Drops.show(events, player, plan.top, "Vol")
+	end
 	-- Dix pièces/s à ×5 avec bonus et couches (~×1,3) donnent environ 46 s de revenu.
-	local amount = math.min(plan.cap, math.floor(plan.cap * state.score / (85 * plan.total))) - state.paid
+	local amount = math.min(plan.cap, math.floor(plan.cap * state.score / (85 * plan.landAt))) - state.paid
 	if amount > 0 then
 		state.paid += amount
 		Progress.money(player, p, amount, "Orbs")
@@ -215,7 +219,7 @@ local function collect(player, batch)
 			and t > plan.state.time
 			and t <= now + 0.03
 			and t >= now - 0.45
-			and t < plan.total
+			and t < plan.landAt
 		)
 	then
 		return

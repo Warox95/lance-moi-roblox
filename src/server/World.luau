@@ -1,5 +1,3 @@
-local Layers = require(game:GetService("ReplicatedStorage").Shared.Config.Layers)
-
 local World = {}
 local vec = Vector3.new
 local rgb = Color3.fromRGB
@@ -79,59 +77,6 @@ local function base(root, index)
 	end
 end
 
-local function scenery(root)
-	local folder = Instance.new("Folder")
-	folder.Name = "Sky"
-	folder.Parent = root
-	local function decor(layer, offset, size, color, ball, neon)
-		local p = part(
-			folder,
-			Layers[layer].name,
-			size,
-			CFrame.new(0, Layers[layer].startY, 0) * offset,
-			color,
-			neon and Enum.Material.Neon or Enum.Material.SmoothPlastic
-		)
-		p.CanCollide = false
-		p.CanTouch = false
-		p.CanQuery = false
-		p.CastShadow = false
-		if ball then
-			p.Shape = Enum.PartType.Ball
-		end
-	end
-	for i = 1, 12 do
-		local axis = CFrame.Angles(0, i * math.pi / 6, 0)
-		for j = -1, 1 do
-			local size = vec(1, 1, 1) * (42 - 12 * math.abs(j))
-			decor(2, axis * CFrame.new(18 * j, 0, 190), size, Color3.new(1, 1, 1), true)
-			decor(
-				8,
-				axis * CFrame.new(30 * j, 12 * j, 200),
-				size * 2,
-				Color3.fromHSV(0.87 + j * 0.05, 0.6, 1),
-				true,
-				true
-			)
-		end
-		decor(
-			3,
-			axis * CFrame.new(0, 0, 180) * CFrame.Angles(0, 0, 0.3),
-			vec(68, 95, 2),
-			i % 2 == 0 and rgb(113, 255, 190) or rgb(161, 106, 255),
-			false,
-			true
-		)
-		if i % 3 == 0 then
-			local cf = axis * CFrame.new(0, 0, 175) * CFrame.Angles(0, 0, 0.4)
-			decor(4, cf, vec(11, 14, 12), silver)
-			for _, side in { -1, 1 } do
-				decor(4, cf * CFrame.new(18 * side, 0, 0), vec(23, 9, 2), rgb(61, 94, 188))
-			end
-		end
-	end
-end
-
 function World.build()
 	local root = workspace:FindFirstChild("LanceMoi")
 	if not root then
@@ -148,7 +93,6 @@ function World.build()
 		for i = 1, 8 do
 			base(root, i)
 		end
-		scenery(root)
 		root.Parent = workspace
 	end
 	local plots = {}

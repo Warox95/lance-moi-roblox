@@ -44,7 +44,7 @@ function Course.build(plan, rng)
 			end
 		end
 	end
-	for i = 1, math.floor((plan.total - 0.8) / 0.6) do
+	for i = 1, math.floor((plan.landAt - 0.8) / 0.6) do
 		local t = i * 0.6
 		local shape = i % 4
 		for j = 0, 7 do

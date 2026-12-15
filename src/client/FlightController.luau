@@ -1,6 +1,6 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
-local Lighting = game:GetService("Lighting")
+local destination = require(script.Parent.Destination)
 local shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Flight = require(shared.Flight)
 local Layers = require(shared.Config.Layers)
@@ -22,132 +22,6 @@ local function ball(parent, name, size, color)
 	part.Size = size
 	part.Parent = parent
 	return part
-end
-
-local names = { "LA LUNE", "LA PLANÈTE ROUGE", "LES ANNEAUX", "LA NÉBULEUSE" }
-local function planets()
-	local bodies = {}
-	local arrow = Instance.new("TextLabel")
-	arrow.Size = UDim2.fromOffset(36, 36)
-	arrow.AnchorPoint = Vector2.one / 2
-	arrow.Text = "➤"
-	arrow.TextScaled = true
-	arrow.TextColor3 = Color3.fromHex("FFCF48")
-	arrow.BackgroundTransparency = 1
-	arrow.Visible = false
-	arrow.Parent = player.PlayerGui.LanceMoi
-	for i, hex in { "E4ECFA", "FF7149", "EEC273", "BA79FF" } do
-		local body = ball(workspace, names[i], Vector3.one, Color3.fromHex(hex))
-		body.Material = Enum.Material.SmoothPlastic
-		local detail = {}
-		for j = 1, (i == 3 and 36 or 6) do
-			local dot = ball(
-				body,
-				"Relief",
-				Vector3.one,
-				body.Color:Lerp(if i >= 3 then Color3.new(1, 1, 1) else Color3.new(), 0.32)
-			)
-			detail[j] = dot
-		end
-		bodies[i] = { body = body, detail = detail }
-	end
-	local height, summit = 0, 0
-	RunService:BindToRenderStep("Planetes", Enum.RenderPriority.Camera.Value + 4, function()
-		local cam = workspace.CurrentCamera
-		local half = math.tan(math.rad(cam.FieldOfView / 2)) * 350
-		local width = half * math.min(1.65, cam.ViewportSize.X / math.max(1, cam.ViewportSize.Y))
-		arrow.Visible = false
-		for i, obj in bodies do
-			local layer = Layers[i + 4]
-			local ratio = height / layer.startY
-			local following = Layers[i + 5]
-			local approach = if ratio < 1
-				then ratio ^ 3
-				else (following and math.clamp(
-					1 - (height - layer.startY) / (following.startY - layer.startY) * 1.6,
-					0,
-					1
-				) or 1)
-			if following and summit < following.startY and ratio >= 1 then
-				approach = 1
-			end
-			local size = math.min(width, half) * (0.14 + approach * 0.94)
-			local x = (i - 2.5) * 0.34
-			local frame = cam.CFrame
-				* CFrame.new(
-					width * (x + ((i <= 2 and -0.5 or 0.5) - x) * approach),
-					half * (0.62 - approach * 0.36),
-					-350
-				)
-			obj.body.CFrame = frame
-			if height < layer.startY and (i == 1 or height >= Layers[i + 3].startY) then
-				local point, visible = cam:WorldToViewportPoint(frame.Position)
-				if not visible then
-					local center = cam.ViewportSize / 2
-					local d = Vector2.new(point.X, point.Y) - center
-					if point.Z < 0 then
-						d = -d
-					end
-					local edge = center
-						+ d
-							/ math.max(
-								math.abs(d.X) / math.max(1, center.X - 26),
-								math.abs(d.Y) / math.max(1, center.Y - 40),
-								0.001
-							)
-					arrow.Position = UDim2.fromScale(edge.X / cam.ViewportSize.X, edge.Y / cam.ViewportSize.Y)
-					arrow.Rotation = math.deg(math.atan2(d.Y, d.X))
-					arrow.Visible = true
-				end
-			end
-			obj.body.Size = Vector3.one * size
-			for j, dot in obj.detail do
-				local a = j * 2 * math.pi / #obj.detail
-				local ring = i == 3
-				local radius = ring and 0.71 or (i == 4 and 0.49 or 0.31)
-				dot.CFrame = frame
-					* CFrame.Angles(0, 0, 0.28)
-					* CFrame.new(
-						math.cos(a) * radius * size,
-						math.sin(a) * size * (ring and 0.16 or 0.24),
-						size * (ring and math.sin(a) * 0.6 or 0.39)
-					)
-				dot.Size = Vector3.one * size * (ring and 0.075 or 0.11 + j % 3 * 0.05)
-			end
-		end
-	end)
-	return function(y, peak)
-		height, summit = y, peak or 0
-	end
-end
-local function skyController()
-	local move = planets()
-	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere")
-	atmosphere.Parent = Lighting
-	local sky = Lighting:FindFirstChildOfClass("Sky") or Instance.new("Sky")
-	sky.StarCount = 5000
-	sky.Parent = Lighting
-	local function update(y, peak)
-		move(y, peak)
-		local layer = 1
-		while Layers[layer + 1] and Layers[layer + 1].startY <= y do
-			layer += 1
-		end
-		local current, following = Layers[layer], Layers[layer + 1]
-		local color = current.skyColor
-		if following then
-			color = color:Lerp(following.skyColor, (y - current.startY) / (following.startY - current.startY))
-		end
-		local night = math.clamp(y / Layers[4].startY, 0, 1)
-		Lighting.ClockTime = 14 + night * 9
-		Lighting.OutdoorAmbient = color:Lerp(Color3.fromRGB(145, 150, 180), 0.65)
-		atmosphere.Color = color
-		atmosphere.Decay = color
-		atmosphere.Density = 0.32 - night * 0.29
-		return layer
-	end
-	update(0)
-	return update
 end
 
 function Controller.start(remotes, hud)
@@ -204,7 +78,7 @@ function Controller.start(remotes, hud)
 	for _, owner in Players:GetPlayers() do
 		watch(owner)
 	end
-	local updateSky = skyController()
+	local updateSky = require(script.Parent.Sky)()
 	local Course = require(shared.Course)
 	local runway = require(script.Parent.Runway)
 	local input = game:GetService("UserInputService")
@@ -220,6 +94,14 @@ function Controller.start(remotes, hud)
 		end
 	end)
 	local stop
+	RunService.RenderStepped:Connect(function(dt)
+		if not stop then
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			if root then
+				updateSky(0, root.Position, nil, dt)
+			end
+		end
+	end)
 	player.CharacterRemoving:Connect(function()
 		if stop then
 			stop()
@@ -245,7 +127,21 @@ function Controller.start(remotes, hud)
 		local folder = Instance.new("Folder")
 		folder.Name = "VolLocal"
 		folder.Parent = workspace
-		local draw = runway(folder, plan)
+		local track = Instance.new("Folder")
+		track.Parent = folder
+		local draw = runway(track, plan)
+		local island, scene, center, islandLevel
+		local item = {}
+		local walk = Vector3.zero
+		local collected = false
+		local function take()
+			if hud.pickup.Visible then
+				collected = true
+				hud.pickup.Visible = false
+				fx.sound("capsule")
+			end
+		end
+		local pickupConnection = hud.pickup.Activated:Connect(take)
 		local bank = 0
 		local finishAt
 		local turboUntil = 0
@@ -264,6 +160,10 @@ function Controller.start(remotes, hud)
 				hud.toast("Impact • combo perdu")
 			end
 			state = nextState
+			if state.summit then
+				local found = items[state.summit]
+				item.name, item.color = found.name, found.color
+			end
 			plan.jumpAt = state.jumpAt
 			if state.done then
 				finishAt = os.clock() + 2.6
@@ -287,6 +187,8 @@ function Controller.start(remotes, hud)
 			stop = nil
 			receive = nil
 			RunService:UnbindFromRenderStep("LanceMoiVol")
+			pickupConnection:Disconnect()
+			hud.pickup.Visible = false
 			folder:Destroy()
 			if root.Parent and human.Health > 0 then
 				root.CFrame = CFrame.new(plan.origin) * rotation
@@ -302,7 +204,7 @@ function Controller.start(remotes, hud)
 				fx.tween(human, 0.46, { CameraOffset = initial }, Enum.EasingStyle.Back)
 			end
 			camera.CameraType = oldType
-			updateSky(0)
+			updateSky(0, plan.origin, nil, 0)
 			hud.altitude(0)
 			hud.flight(false)
 			if plan.first then
@@ -312,7 +214,7 @@ function Controller.start(remotes, hud)
 		RunService:BindToRenderStep("LanceMoiVol", Enum.RenderPriority.Camera.Value + 1, function(dt)
 			local t = math.max(0, workspace:GetServerTimeNow() - plan.start)
 			if
-				t >= plan.total + 5
+				t >= plan.total + 3
 				or (finishAt and os.clock() >= finishAt)
 				or not root.Parent
 				or human.Health <= 0
@@ -322,6 +224,7 @@ function Controller.start(remotes, hud)
 			end
 			if t >= plan.total then
 				folder:ClearAllChildren()
+				updateSky(0, plan.origin, nil, dt)
 				root.CFrame = CFrame.new(plan.origin) * rotation
 				root.AssemblyLinearVelocity = Vector3.zero
 				camera.CFrame = oldFrame
@@ -342,6 +245,59 @@ function Controller.start(remotes, hud)
 			if move.Magnitude > 1 then
 				move = move.Unit
 			end
+			local elapsed = t - plan.landAt
+			local peak = Flight.altitudeAt(plan, plan.tUp)
+			local landing, level = Flight.destination(peak)
+			if y >= Layers[level].startY and y >= landing - 85 and islandLevel ~= level then
+				if island then
+					island:Destroy()
+				end
+				island = Instance.new("Folder")
+				island.Name = Layers[level].name
+				island.Parent = folder
+				islandLevel = level
+				center = plan.origin + Vector3.new(28, landing, -20)
+				scene = destination(island, Layers[level], center - Vector3.yAxis * 3, item)
+			end
+			if elapsed >= 0 then
+				if track.Parent then
+					track:Destroy()
+				end
+				local back = math.clamp((elapsed - 4) / 2, 0, 1)
+				if back == 0 then
+					walk += Vector3.new(move.X, 0, move.Z) * dt * 13
+					if walk.Magnitude > 10 then
+						walk = walk.Unit * 10
+					end
+				end
+				hud.pickup.Visible = elapsed >= 1.25 and item.name ~= nil and not collected and back == 0
+				if hud.pickup.Visible then
+					hud.pickup.Text = "Ramasser • " .. item.name
+					if (walk - Vector3.new(5, 0, -2)).Magnitude < 3 then
+						take()
+					end
+				end
+				local shake = scene(elapsed, collected, back > 0)
+				local pos = center + walk:Lerp(Vector3.new(0, 1, -5), math.min(1, back * 1.6))
+				local fade = math.clamp((back - 0.65) / 0.35, 0, 1)
+				pos = pos:Lerp(plan.origin, fade * fade)
+				root.CFrame = CFrame.new(pos) * CFrame.Angles(0, back * math.pi * 4, 0)
+				root.AssemblyLinearVelocity = Vector3.zero
+				root.AssemblyAngularVelocity = Vector3.zero
+				local view = CFrame.lookAt(center + Vector3.new(2, 6, 16), center + Vector3.new(2, 0, -2))
+				camera.CFrame = (view * CFrame.new(0, shake * math.sin(elapsed * 94), -back * 12)):Lerp(
+					oldFrame,
+					fade
+				)
+				camera.FieldOfView = 70 + back * 24
+				camera.Focus = CFrame.new(pos)
+				updateSky(fade == 1 and 0 or landing, pos, plan.origin, dt)
+				hud.altitude(landing * (1 - fade))
+				return
+			end
+			if scene then
+				scene(elapsed, false, false)
+			end
 			local dir = Vector3.new(move.X, 0, move.Z * (blend * 2 - 1))
 			offset = Course.limit(offset + dir * (t < turboUntil and 120 or 60) * dt)
 			if t - lastSent >= 0.125 then
@@ -354,7 +310,8 @@ function Controller.start(remotes, hud)
 			end
 			bank += (-move.X * 0.48 - bank) * math.min(1, dt * 10)
 			local spin = math.clamp((state.spin - t) * 2, 0, 1) * 2 * math.pi
-			local pos = plan.origin + offset * math.clamp((plan.total - t) / 0.38, 0, 1) + Vector3.yAxis * y
+			local approach = math.clamp(1 + elapsed / 1.35, 0, 1)
+			local pos = plan.origin + offset:Lerp(Vector3.new(28, 0, -20), approach) + Vector3.yAxis * y
 			root.CFrame = CFrame.new(pos) * CFrame.Angles(dir.Z * 0.32, spin, bank) * rotation
 			root.AssemblyLinearVelocity = Vector3.zero
 			root.AssemblyAngularVelocity = Vector3.zero
@@ -370,16 +327,19 @@ function Controller.start(remotes, hud)
 				:Lerp(above, math.max(0, blend * 2 - 1)) * CFrame.Angles(0, 0, bank * 0.22)
 			camera.Focus = CFrame.new(pos)
 			draw(t, pos, offset, state, bank)
-			local layer = updateSky(y, plan.apogee * (plan.jumpAt and 1.08 or 1))
+			local layer = Course.layer(y)
+			local roll = updateSky(y, pos, plan.origin, dt)
+			if center then
+				camera.CFrame = camera.CFrame:Lerp(
+					CFrame.lookAt(center + Vector3.new(2, 6, 16), center + Vector3.new(2, 0, -2)),
+					approach
+				)
+			end
+			camera.CFrame *= CFrame.Angles(0, 0, roll)
 			hud.race(state, t, layer)
 			if layer > highest then
 				highest = layer
-				fx.sound("layer")
-				hud.banner(
-					if layer >= 5
-						then "TU AS ATTEINT " .. names[layer - 4] .. " !"
-						else string.upper(Layers[layer].name) .. " !"
-				)
+				hud.banner(Layers[layer].name .. " !")
 			end
 			hud.altitude(y)
 		end)

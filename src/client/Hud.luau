@@ -111,20 +111,29 @@ function Hud.start(remotes)
 	local nextLayer = box(screen, "TextLabel", UDim2.new(1, -119, 0, 43), offset(113, 41), slate, "")
 	nextLayer.TextWrapped = true
 	local rail = box(screen, "Frame", UDim2.new(1, -14, 0, 144), UDim2.new(0, 7, 0.64, -134), ink)
+	local function fraction(y)
+		local i = require(Shared.Course).layer(y)
+		local start = Layers[i].startY
+		local span = Layers[i + 1] and Layers[i + 1].startY - start or 5000
+		return (i - 1 + math.clamp((y - start) / span, 0, 1)) / #Layers
+	end
 	local marker = center(box(rail, "Frame", scale(0.5, 1), offset(14, 9), gold))
 	marker.ZIndex = 2
 	for i, layer in ipairs(Layers) do
+		box(rail, "Frame", scale(0, 1 - i / #Layers), scale(1, 1 / #Layers), layer.accent)
 		local tick = center(
 			box(
 				rail,
 				"TextLabel",
-				UDim2.new(0, -47, 1 - (i - 1) / 7, 0),
-				UDim2.new(0, 88, 0.13, 0),
+				UDim2.new(0, -54, 1 - (i - 0.5) / #Layers, 0),
+				UDim2.new(0, 98, 0.12, 0),
 				ink,
 				layer.name
 			)
 		)
-		tick.BackgroundTransparency = 0.24
+		tick.BackgroundTransparency = 0.16
+		tick.TextColor3 = layer.accent
+		tick.TextWrapped = true
 	end
 	function api.altitude(y)
 		altitude.Text = math.floor(y * 10) .. " m"
@@ -132,21 +141,11 @@ function Hud.start(remotes)
 		while Layers[i + 1] and Layers[i + 1].startY <= y do
 			i += 1
 		end
-		local current, following = Layers[i], Layers[i + 1]
-		local planet = Layers[math.max(5, i + 1)]
-		local progress = 0
-		if following then
-			progress = (y - current.startY) / (following.startY - current.startY)
-			nextLayer.Text = planet.name
-				.. " • "
-				.. (planet.startY * 10)
-				.. " m\n+"
-				.. math.ceil((planet.startY - y) * 10)
-				.. " m"
-		else
-			nextLayer.Text = "Nébuleuse !"
-		end
-		marker.Position = scale(0.5, 1 - (i - 1 + progress) / 7)
+		local following = Layers[i + 1]
+		nextLayer.Text = following
+				and (following.name .. "\n+" .. math.ceil((following.startY - y) * 10) .. " m")
+			or Layers[i].name
+		marker.Position = scale(0.5, 1 - fraction(y))
 	end
 	api.altitude(0)
 
@@ -571,11 +570,56 @@ function Hud.start(remotes)
 			api.altitude(0)
 		end
 	end
+	local record, forecast
+	local function createGauge(origin)
+		local base = origin + Vector3.new(-origin.Z, 0, origin.X).Unit * 13 - Vector3.yAxis * 4
+		local function band(name, height, width, y, color)
+			local p = Instance.new("Part")
+			p.Name = name
+			p.Anchored = true
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CanTouch = false
+			p.Material = Enum.Material.Neon
+			p.Color = color
+			p.Size = Vector3.new(width, height, width)
+			p.Position = base + Vector3.yAxis * y
+			p.Parent = workspace
+			return p
+		end
+		for i, l in Layers do
+			band(l.name, 2.9, 1.3, i * 3 - 1.5, l.accent)
+		end
+		local function pointer(name, side, color)
+			local p = band(name, 0.34, 2, 0, color)
+			local tag = Instance.new("BillboardGui")
+			tag.AlwaysOnTop = true
+			tag.MaxDistance = 58
+			tag.Size = offset(128, 34)
+			tag.SizeOffset = Vector2.new(side * 0.62, 0)
+			tag.Parent = p
+			local label = box(tag, "TextLabel", scale(0, 0), scale(1, 1), ink, name)
+			label.TextColor3 = color
+			return function(y)
+				p.Position = base + Vector3.yAxis * (0.2 + 24 * fraction(y))
+				label.Text = name .. "\n" .. math.floor(y * 10) .. " m"
+			end
+		end
+		record = pointer("Record", -1, Color3.new(1, 1, 1))
+		forecast = pointer("Prochain lancer", 1, gold)
+	end
+	local pickup = center(box(screen, "TextButton", scale(0.5, 0.76), offset(232, 46), gold, "Ramasser"))
+	pickup.TextColor3 = ink
+	pickup.Visible = false
+	api.pickup = pickup
 	function api.training(force, reps)
 		if not state then
 			return
 		end
 		state.force, state.reps = force, reps
+		if forecast then
+			forecast(Flight.apogee(state.power, 1, force))
+		end
 		previews()
 		if state.launches == 0 then
 			hint.Text = text.tutorial_tap_hold[1]
@@ -610,6 +654,12 @@ function Hud.start(remotes)
 	end
 	remotes.State.OnClientEvent:Connect(function(profile, origin)
 		training(profile, origin)
+		if origin and not record then
+			createGauge(origin)
+		end
+		if record then
+			record(profile.best)
+		end
 		if not state and profile.offline and profile.offline > 0 then
 			local away = center(
 				box(
