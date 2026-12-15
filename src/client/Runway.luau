@@ -113,7 +113,7 @@ return function(folder, plan, start)
 		lines[i] = line
 	end
 	local first = 1
-	return function(t, pos, height, state)
+	return function(t, pos, height, state, side)
 		for i, line in lines do
 			line.Position = pos
 				+ Vector3.new((i * 37 - t * 320) % 150 - 60, (i * 23) % 64 - 32, (i * 11) % 30 - 15)
@@ -138,9 +138,9 @@ return function(folder, plan, start)
 			local body = live[i] or spawnObject(folder, o, plan)
 			live[i] = body
 			local attract = (o.kind == "coin" or o.kind == "capsule")
-				and math.abs(o.pos - height) <= Course.radius(plan, state, o.kind, t)
+				and Course.near(o.pos - height, o.side - side, Course.radius(plan, state, o.kind, t))
 			local center = start
-				+ Vector3.new(Flight.speed * (o.t - Flight.takeoff), Flight.height + o.pos, 0)
+				+ Vector3.new(Flight.speed * (o.t - Flight.takeoff), Flight.height + o.pos, o.side)
 			if attract and left < 0.28 then
 				center = pos:Lerp(center, left / 0.28)
 			end

@@ -91,7 +91,7 @@ local function fragment(player, p, plan, i)
 	events.Toast:FireClient(player, "Fragment • " .. layer.name .. " +" .. coins .. " $")
 end
 
-local function step(player, plan, t, pos)
+local function step(player, plan, t, pos, side)
 	local p = Data.get(player)
 	local state = plan.state
 	local before = state.coins
@@ -103,7 +103,7 @@ local function step(player, plan, t, pos)
 		Drops.show(events, player, entry, "Vol")
 		Economy.push(player)
 	end
-	Course.advance(plan, state, t, pos, grant)
+	Course.advance(plan, state, t, pos, side, grant)
 	local y = Flight.altitudeAt(plan, t)
 	local reached = layerAt(y)
 	for i = 2, reached do
@@ -210,13 +210,15 @@ local function collect(player, batch)
 	if not plan or batch.id ~= plan.flightId or not rootOf(player) or player.Character ~= plan.character then
 		return
 	end
-	local t, pos = batch.t, batch.pos
+	local t, pos, side = batch.t, batch.pos, batch.side
 	local now = workspace:GetServerTimeNow() - plan.start
 	if
 		typeof(t) ~= "number"
 		or typeof(pos) ~= "number"
+		or typeof(side) ~= "number"
 		or not (
 			math.abs(pos) <= Flight.lane
+			and math.abs(side) <= Flight.lane
 			and t > plan.state.time
 			and t <= now + 0.03
 			and t >= now - 0.45
@@ -225,7 +227,7 @@ local function collect(player, batch)
 	then
 		return
 	end
-	step(player, plan, t, pos)
+	step(player, plan, t, pos, side)
 end
 local gear = require(shared.Config.Gear)
 local lastTap, auto = {}, {}
@@ -361,7 +363,7 @@ function Launch.start(remotes, listen)
 			if not Data.get(player) or not rootOf(player) or player.Character ~= plan.character then
 				flights[player] = nil
 			elseif elapsed >= plan.total + 0.15 or elapsed - plan.state.time > 0.5 then
-				step(player, plan, math.min(plan.total, elapsed - 0.15), plan.state.pos)
+				step(player, plan, math.min(plan.total, elapsed - 0.15), plan.state.pos, plan.state.side)
 			end
 		end
 	end)

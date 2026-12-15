@@ -146,7 +146,7 @@ function Controller.start(remotes, hud)
 		local camera = workspace.CurrentCamera
 		local oldType, oldFrame = camera.CameraType, camera.CFrame
 		local rotation = root.CFrame.Rotation
-		local height, speed = 0, 0
+		local height, speed, side, sideSpeed = 0, 0, 0, 0
 		local highest = 1
 		local lastSent = -1
 		local state = Course.new()
@@ -380,18 +380,25 @@ function Controller.start(remotes, hud)
 				look = CFrame.lookAt(pos, pos + Vector3.yAxis, Vector3.xAxis)
 					* CFrame.Angles(-math.pi / 2, 0, 0)
 			else
-				-- Un seul axe : la commande règle une vitesse verticale lissée, envoyée au serveur.
-				speed += (-move.Z * Flight.climb * 0.84 - speed) * math.min(1, dt * 8)
+				-- Deux axes : haut/bas (hauteur) et gauche/droite (profondeur), vitesses lissées envoyées au serveur.
+				local ease = math.min(1, dt * 8)
+				speed += (-move.Z * Flight.climb * 0.84 - speed) * ease
+				sideSpeed += (move.X * Flight.climb * 0.84 - sideSpeed) * ease
 				height = math.clamp(height + speed * dt, -Flight.lane, Flight.lane)
+				side = math.clamp(side + sideSpeed * dt, -Flight.lane, Flight.lane)
 				if t - lastSent >= 0.125 and t < plan.landAt then
-					remotes.Collect:FireServer({ id = plan.flightId, t = t, pos = height })
+					remotes.Collect:FireServer({ id = plan.flightId, t = t, pos = height, side = side })
 					lastSent = t
 				end
-				pos = origin + Vector3.new(Flight.speed * (t - Flight.takeoff), Flight.height + height, 0)
+				pos = origin + Vector3.new(Flight.speed * (t - Flight.takeoff), Flight.height + height, side)
 				local spin = math.clamp((state.spin - t) * 2, 0, 1) * 2 * math.pi
 				look = CFrame.lookAt(pos, pos + Vector3.xAxis)
-					* CFrame.Angles(-math.pi / 2 + speed / Flight.climb * 0.4, 0, spin)
-				draw(t, pos, height, state)
+					* CFrame.Angles(
+						-math.pi / 2 + speed / Flight.climb * 0.4,
+						sideSpeed / Flight.climb * 0.3,
+						spin
+					)
+				draw(t, pos, height, state, side)
 			end
 			-- Plongeon final vers l'île d'arrivée.
 			local approach = math.clamp(1 + elapsed / 1.35, 0, 1)
@@ -399,13 +406,13 @@ function Controller.start(remotes, hud)
 			root.CFrame = CFrame.new(pos) * look.Rotation
 			root.AssemblyLinearVelocity = Vector3.zero
 			root.AssemblyAngularVelocity = Vector3.zero
-			local side = CFrame.lookAt(
+			local chase = CFrame.lookAt(
 				pos + Vector3.new(-48, 22 - height * 0.4, 6),
 				pos + Vector3.new(50, -30 - height * 0.4, 0)
 			)
 			local below = CFrame.lookAt(pos + Vector3.new(0, -26, 30), pos)
 			local blend = math.clamp((t - Flight.takeoff + 0.7) / 0.7, 0, 1)
-			camera.CFrame = below:Lerp(side, blend * blend * (3 - 2 * blend)):Lerp(landingView, approach)
+			camera.CFrame = below:Lerp(chase, blend * blend * (3 - 2 * blend)):Lerp(landingView, approach)
 			camera.FieldOfView = takeoff and 80 or 72
 			camera.Focus = CFrame.new(pos)
 			local layer = Course.layer(y)

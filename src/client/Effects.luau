@@ -52,7 +52,7 @@ local function money(amount, pos)
 	local label = Instance.new("TextLabel")
 	label.BackgroundTransparency = 1
 	label.TextScaled = true
-	label.Font = Enum.Font.GothamBlack
+	label.Font = Enum.Font.FredokaOne
 	label.TextStrokeTransparency = 0.2
 	label.TextColor3 = Color3.fromRGB(255, 225, 83)
 	label.Text = "+" .. string.format("%.2f", amount):gsub("0+$", ""):gsub("%.$", "") .. " $"

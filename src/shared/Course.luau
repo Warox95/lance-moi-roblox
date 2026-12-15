@@ -17,28 +17,35 @@ function Course.layer(y)
 	return i
 end
 
--- Objets placés dans le temps (axe X) et en hauteur (pos, de -lane à lane).
+-- Objets placés dans le temps (axe X), en hauteur (pos) et en profondeur (side), de -lane à lane.
 function Course.build(plan, rng)
 	local list = plan.pickups
 	local lane = Flight.lane
-	local function add(kind, t, h, conditional)
-		table.insert(
-			list,
-			{ kind = kind, t = t, pos = math.clamp(h, -lane, lane), conditional = conditional }
-		)
-	end
-	local first, last = Flight.takeoff + 0.6, plan.landAt - 1.4
 	local phase = rng:NextNumber(0, math.pi * 2)
+	local phaseSide = rng:NextNumber(0, math.pi * 2)
 	local function path(t)
 		return 24 * math.sin(0.9 * t + phase)
 	end
+	local function sidePath(t)
+		return 22 * math.sin(0.6 * t + phaseSide)
+	end
+	local function add(kind, t, h, conditional, dz)
+		table.insert(list, {
+			kind = kind,
+			t = t,
+			pos = math.clamp(h, -lane, lane),
+			side = math.clamp(sidePath(t) + (dz or 0), -lane, lane),
+			conditional = conditional,
+		})
+	end
+	local first, last = Flight.takeoff + 0.6, plan.landAt - 1.4
 	local rings = { "magnet", "double", "rain", "shield" }
 	for i, kind in rings do
 		local t = first + (i - 0.5) * (last - first) / #rings
-		add(kind, t, path(t))
+		add(kind, t, path(t), nil, i % 2 == 0 and 16 or -16)
 		if kind == "rain" then
 			for j = 1, 3 do
-				add("capsule", t + j * 0.44, path(t + j * 0.44), true)
+				add("capsule", t + j * 0.44, path(t + j * 0.44), true, (j - 2) * 14)
 			end
 		end
 	end
@@ -55,10 +62,10 @@ function Course.build(plan, rng)
 			add("coin", at, path(at) + h)
 		end
 		if i % 5 == 1 then
-			add("capsule", t, path(t) + 14)
+			add("capsule", t, path(t) + 10, nil, i % 10 == 1 and 18 or -18)
 		end
 		if i % 5 == 4 then
-			add("hazard", t, path(t) + (i % 10 == 4 and 11 or -5))
+			add("hazard", t, path(t) + (i % 10 == 4 and 6 or -4), nil, i % 10 == 4 and -4 or 4)
 		end
 	end
 	table.sort(list, function(a, b)
@@ -71,6 +78,7 @@ function Course.new()
 		index = 1,
 		time = 0,
 		pos = 0,
+		side = 0,
 		coins = 0,
 		paid = 0,
 		score = 0,
@@ -96,8 +104,13 @@ function Course.radius(plan, s, k, t)
 	return t < s.magnet and 20 or plan.radius
 end
 
+function Course.near(dh, dz, r)
+	return dh * dh + dz * dz <= r * r
+end
+
 -- Le serveur balaie tous les objets entre deux échantillons, même sans déclaration du client.
-function Course.advance(plan, s, t, target, grant)
+-- Deux axes (hauteur, profondeur), chacun borné à ±lane et à Flight.climb par seconde.
+function Course.advance(plan, s, t, target, targetSide, grant)
 	local dt = t - s.time
 	if dt <= 0 then
 		return
@@ -105,6 +118,7 @@ function Course.advance(plan, s, t, target, grant)
 	local reach = Flight.climb * dt
 	local lane = Flight.lane
 	local dest = s.pos + math.clamp(math.clamp(target, -lane, lane) - s.pos, -reach, reach)
+	local destSide = s.side + math.clamp(math.clamp(targetSide, -lane, lane) - s.side, -reach, reach)
 	while true do
 		local o = plan.pickups[s.index]
 		if not o or o.t > t then
@@ -112,8 +126,13 @@ function Course.advance(plan, s, t, target, grant)
 		end
 		s.index += 1
 		local k, at = o.kind, o.t
-		local pos = s.pos + (dest - s.pos) * (at - s.time) / dt
-		if (not o.conditional or s.rain) and math.abs(pos - o.pos) <= Course.radius(plan, s, k, at) then
+		local u = (at - s.time) / dt
+		local pos = s.pos + (dest - s.pos) * u
+		local side = s.side + (destSide - s.side) * u
+		if
+			(not o.conditional or s.rain)
+			and Course.near(pos - o.pos, side - o.side, Course.radius(plan, s, k, at))
+		then
 			local level = Course.layer(Flight.altitudeAt(plan, at))
 			if k == "coin" then
 				s.combo = at - s.last < 1 and math.min(5, s.combo + 1) or 1
@@ -152,5 +171,6 @@ function Course.advance(plan, s, t, target, grant)
 	end
 	s.time = t
 	s.pos = dest
+	s.side = destSide
 end
 return Course

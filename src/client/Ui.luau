@@ -1,0 +1,183 @@
+-- Style unique de l'interface : police FredokaOne, contours épais, coins arrondis, rebond, popups « +X ».
+local TweenService = game:GetService("TweenService")
+local Ui = {}
+local rgb = Color3.fromRGB
+Ui.ink, Ui.slate, Ui.blue, Ui.mint, Ui.gold =
+	rgb(22, 28, 60), rgb(44, 58, 98), rgb(58, 110, 255), rgb(82, 246, 193), rgb(255, 208, 78)
+Ui.pink, Ui.green, Ui.orange, Ui.purple, Ui.red =
+	rgb(255, 105, 180), rgb(76, 208, 125), rgb(255, 150, 50), rgb(160, 95, 255), rgb(255, 80, 95)
+Ui.font = Enum.Font.FredokaOne
+local white, black = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
+
+function Ui.tween(obj, time, goal, style)
+	TweenService
+		:Create(obj, TweenInfo.new(time, style or Enum.EasingStyle.Quad, Enum.EasingDirection.Out), goal)
+		:Play()
+end
+
+-- Rebond au survol et au clic (pas sur les éléments pleine largeur : fonds, lignes de liste).
+function Ui.bounce(button)
+	if button.Size.X.Scale >= 1 then
+		return
+	end
+	local size = Instance.new("UIScale")
+	size.Parent = button
+	local function to(value)
+		Ui.tween(size, 0.18, { Scale = value }, Enum.EasingStyle.Back)
+	end
+	button.MouseEnter:Connect(function()
+		to(1.08)
+	end)
+	button.MouseLeave:Connect(function()
+		to(1)
+	end)
+	button.MouseButton1Down:Connect(function()
+		to(0.9)
+	end)
+	button.MouseButton1Up:Connect(function()
+		to(1.08)
+	end)
+end
+
+function Ui.box(parent, class, pos, size, color, caption)
+	local gui = Instance.new(class)
+	gui.BorderSizePixel = 0
+	gui.Position = pos
+	gui.Size = size
+	gui.BackgroundColor3 = color
+	if caption then
+		gui.Text = caption
+		gui.Font = Ui.font
+		gui.TextColor3 = white
+		gui.TextStrokeColor3 = black
+		gui.TextStrokeTransparency = 0.35
+		gui.TextScaled = true
+		local limit = Instance.new("UITextSizeConstraint")
+		limit.MaxTextSize = 22
+		limit.Parent = gui
+		local padding = Instance.new("UIPadding")
+		padding.PaddingLeft = UDim.new(0, 6)
+		padding.PaddingRight = UDim.new(0, 6)
+		padding.PaddingTop = UDim.new(0, 2)
+		padding.PaddingBottom = UDim.new(0, 2)
+		padding.Parent = gui
+	end
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 12)
+	corner.Parent = gui
+	local stroke = Instance.new("UIStroke")
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.Thickness = 3
+	stroke.Color = color:Lerp(black, 0.6)
+	stroke.Parent = gui
+	-- Le contour suit la transparence du fond (fondus, étiquettes sans fond).
+	gui:GetPropertyChangedSignal("BackgroundTransparency"):Connect(function()
+		stroke.Transparency = gui.BackgroundTransparency
+	end)
+	if gui:IsA("GuiButton") then
+		gui.AutoButtonColor = false
+		Ui.bounce(gui)
+	end
+	gui.Parent = parent
+	return gui
+end
+
+function Ui.center(gui)
+	gui.AnchorPoint = Vector2.new(0.5, 0.5)
+	return gui
+end
+
+-- Message temporaire qui apparaît avec un petit rebond.
+function Ui.flash(gui, caption, color, duration)
+	gui.Text = caption
+	gui.TextColor3 = color or Ui.gold
+	gui.Visible = true
+	local pop = gui:FindFirstChild("Pop") or Instance.new("UIScale")
+	pop.Name = "Pop"
+	pop.Scale = 0.6
+	pop.Parent = gui
+	Ui.tween(pop, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
+	local serial = (gui:GetAttribute("Serial") or 0) + 1
+	gui:SetAttribute("Serial", serial)
+	task.delay(duration, function()
+		if gui:GetAttribute("Serial") == serial then
+			gui.Visible = false
+		end
+	end)
+end
+
+-- « +X » qui monte et s'efface au-dessus d'un élément de l'écran.
+function Ui.popup(anchor, caption, color)
+	local screen = anchor:FindFirstAncestorOfClass("ScreenGui")
+	if not screen or not anchor.Visible then
+		return
+	end
+	local at, size = anchor.AbsolutePosition, anchor.AbsoluteSize
+	local label = Instance.new("TextLabel")
+	label.AnchorPoint = Vector2.new(0.5, 0.5)
+	label.BackgroundTransparency = 1
+	label.Size = UDim2.fromOffset(150, 34)
+	label.Position = UDim2.fromOffset(at.X + size.X * (0.3 + 0.4 * math.random()), at.Y + size.Y)
+	label.Font = Ui.font
+	label.TextScaled = true
+	label.Text = caption
+	label.TextColor3 = color or Ui.gold
+	label.TextStrokeTransparency = 0
+	label.ZIndex = 40
+	local pop = Instance.new("UIScale")
+	pop.Scale = 0.4
+	pop.Parent = label
+	label.Parent = screen
+	Ui.tween(pop, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
+	Ui.tween(label, 0.9, { Position = label.Position - UDim2.fromOffset(0, 70) })
+	task.delay(0.5, Ui.tween, label, 0.4, { TextTransparency = 1, TextStrokeTransparency = 1 })
+	game:GetService("Debris"):AddItem(label, 1)
+end
+
+-- Colonne de gros boutons ronds à gauche (icône + texte), réduite si l'écran est bas (mobile).
+function Ui.column(screen)
+	local column = Instance.new("Frame")
+	column.Name = "Menu"
+	column.BackgroundTransparency = 1
+	column.AnchorPoint = Vector2.new(0, 0.5)
+	column.Position = UDim2.new(0, 16, 0.5, 10)
+	column.Size = UDim2.fromOffset(64, 360)
+	local layout = Instance.new("UIListLayout")
+	layout.Padding = UDim.new(0, 14)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.VerticalAlignment = Enum.VerticalAlignment.Center
+	layout.Parent = column
+	local fit = Instance.new("UIScale")
+	fit.Parent = column
+	local function resize()
+		fit.Scale = math.clamp((screen.AbsoluteSize.Y - 110) / 360, 0.6, 1)
+	end
+	screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
+	resize()
+	column.Parent = screen
+	return column
+end
+
+function Ui.menuButton(column, order, color, icon, caption)
+	local button = Ui.box(column, "TextButton", UDim2.new(), UDim2.fromOffset(60, 60), color, icon)
+	button.LayoutOrder = order
+	button.UICorner.CornerRadius = UDim.new(0.5, 0)
+	button.UITextSizeConstraint.MaxTextSize = 34
+	button.UIPadding.PaddingTop = UDim.new(0, 8)
+	button.UIPadding.PaddingBottom = UDim.new(0, 16)
+	local label = Instance.new("TextLabel")
+	label.Name = "Caption"
+	label.AnchorPoint = Vector2.new(0.5, 0.5)
+	label.Position = UDim2.new(0.5, 0, 1, -4)
+	label.Size = UDim2.fromOffset(84, 22)
+	label.BackgroundTransparency = 1
+	label.Font = Ui.font
+	label.TextScaled = true
+	label.Text = caption
+	label.TextColor3 = white
+	label.TextStrokeTransparency = 0
+	label.Parent = button
+	return button
+end
+
+return Ui

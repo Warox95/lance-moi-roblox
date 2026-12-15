@@ -1,54 +1,51 @@
--- Bouton « Boutique » et panneau des pass (achats uniques, prix affiché par Roblox).
+-- Bouton « Boutique » (colonne de gauche du HUD) et panneau des pass (achats uniques, prix affiché par Roblox).
 local Players = game:GetService("Players")
 local storage = game:GetService("ReplicatedStorage")
 local Passes = require(storage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Shop"))
 local buy = storage:WaitForChild("Remotes"):WaitForChild("BuyPass")
+local Ui = require(script.Parent.Ui)
+local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "Boutique"
 gui.ResetOnSpawn = false
-gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+gui.Parent = playerGui
 
-local function box(parent, size, position, color)
-	local frame = Instance.new("TextButton")
-	frame.AutoButtonColor = true
-	frame.Size, frame.Position = size, position
-	frame.BackgroundColor3 = color
-	frame.TextColor3 = Color3.new(1, 1, 1)
-	frame.Font = Enum.Font.FredokaOne
-	frame.TextScaled = true
-	frame.Text = ""
-	Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 14)
-	frame.Parent = parent
-	return frame
-end
-
-local open = box(gui, UDim2.fromOffset(130, 44), UDim2.new(0, 12, 0.5, -22), Color3.fromHex("#FF7AB8"))
-open.Text = "Boutique"
-local panel = box(
-	gui,
-	UDim2.fromOffset(320, 60 + #Passes * 96),
-	UDim2.new(0.5, -160, 0.5, -120),
-	Color3.fromHex("#2B2D52")
+local column = playerGui:WaitForChild("LanceMoi"):WaitForChild("Menu")
+local open = Ui.menuButton(column, 0, Ui.pink, "🛒", "Boutique")
+local panel = Ui.center(
+	Ui.box(gui, "Frame", UDim2.fromScale(0.5, 0.52), UDim2.fromOffset(340, 64 + #Passes * 96), Ui.ink)
 )
-panel.AutoButtonColor = false
 panel.Visible = false
+local title =
+	Ui.box(panel, "TextLabel", UDim2.fromOffset(10, 8), UDim2.new(1, -66, 0, 42), Ui.ink, "🛒 Boutique")
+title.TextColor3 = Ui.gold
 open.Activated:Connect(function()
 	panel.Visible = not panel.Visible
 end)
-local close = box(panel, UDim2.fromOffset(40, 40), UDim2.new(1, -48, 0, 8), Color3.fromHex("#FF5A6A"))
-close.Text = "X"
+local close = Ui.box(panel, "TextButton", UDim2.new(1, -50, 0, 8), UDim2.fromOffset(42, 42), Ui.red, "X")
 close.Activated:Connect(function()
 	panel.Visible = false
 end)
 for i, pass in Passes do
-	local y = 56 + (i - 1) * 96
-	local label = box(panel, UDim2.new(1, -150, 0, 84), UDim2.fromOffset(10, y), Color3.fromHex("#3B3E70"))
-	label.AutoButtonColor = false
-	label.TextScaled, label.TextSize, label.TextWrapped = false, 16, true
-	label.Text = pass.name .. "\n" .. pass.desc
-	local action = box(panel, UDim2.fromOffset(120, 84), UDim2.new(1, -130, 0, y), Color3.fromHex("#4CD07D"))
-	action.Text = pass.id > 0 and "Acheter" or "Bientôt"
+	local y = 60 + (i - 1) * 96
+	local label = Ui.box(
+		panel,
+		"TextLabel",
+		UDim2.fromOffset(10, y),
+		UDim2.new(1, -150, 0, 84),
+		Ui.slate,
+		pass.name .. "\n" .. pass.desc
+	)
+	label.TextWrapped = true
+	local action = Ui.box(
+		panel,
+		"TextButton",
+		UDim2.new(1, -130, 0, y),
+		UDim2.fromOffset(120, 84),
+		pass.id > 0 and Ui.green or Ui.slate,
+		pass.id > 0 and "Acheter" or "Bientôt"
+	)
 	action.Activated:Connect(function()
 		if pass.id > 0 then
 			buy:FireServer(pass.key)

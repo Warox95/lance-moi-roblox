@@ -3,8 +3,9 @@ local items = require(config.Items).ById
 local rarities = require(config.Rarities)
 local lore = require(config.Lore)
 local fx = require(script.Parent.Effects)
+local Ui = require(script.Parent.Ui)
 local scale = UDim2.fromScale
-local ink = Color3.fromRGB(13, 16, 42)
+local ink = Ui.ink
 local white = Color3.new(1, 1, 1)
 local function describe(entry)
 	local item = items[entry.id]
@@ -19,9 +20,17 @@ local function describe(entry)
 		require(config.Layers)[item.layer].name
 	)
 end
-return function(screen, events, box, center, flash)
+return function(screen, events)
+	local box, center, flash = Ui.box, Ui.center, Ui.flash
 	local invite = center(
-		box(screen, "TextButton", scale(0.5, 0.21), UDim2.fromOffset(168, 35), ink, "Inviter des amis")
+		box(
+			screen,
+			"TextButton",
+			UDim2.new(0.5, 0, 1, -175),
+			UDim2.fromOffset(200, 42),
+			Ui.pink,
+			"👋 Inviter des amis"
+		)
 	)
 	invite.Visible = false
 	invite.Activated:Connect(function()
@@ -34,9 +43,10 @@ return function(screen, events, box, center, flash)
 			end
 		end)
 	end)
-	local card = box(screen, "TextLabel", scale(0.02, 0.2), scale(0.35, 0.11), ink, "")
+	local card = center(box(screen, "TextLabel", scale(0.5, 0.86), UDim2.new(0.5, 0, 0, 56), ink, ""))
 	card.Visible = false
-	local news = center(box(screen, "TextLabel", scale(0.5, 0.055), UDim2.new(0.74, 0, 0, 32), ink, ""))
+	local news =
+		center(box(screen, "TextLabel", UDim2.new(0.5, 0, 0, 156), UDim2.new(0.6, 0, 0, 34), ink, ""))
 	news.ZIndex = 30
 	news.Visible = false
 	local rainbow = Instance.new("UIGradient")
@@ -63,7 +73,7 @@ return function(screen, events, box, center, flash)
 		local item = items[best.id]
 		local rarity = rarities[item.rarity]
 		if rarity.index >= 4 then
-			flash(invite, "Inviter des amis", rarity.color, 14)
+			flash(invite, "👋 Inviter des amis", white, 14)
 		end
 		fx.sound("capsule")
 		if kind == "Vol" then
