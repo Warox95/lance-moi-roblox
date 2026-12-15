@@ -31,3 +31,20 @@ Outils (rokit.toml) : `rojo`, `selene` (lint), `stylua` (format), `luau-lsp` (ty
 - Keep for yourself: planning, debugging, changes across several files and architecture choices.
 
 Français, messages courts. Un point « en attente » dans Décisions bloque.
+
+## Skills : à appliquer d'office à chaque tâche (demande de l'utilisateur, 15/12)
+Avant chaque tâche, choisis dans ce tableau TOUS les skills qui correspondent et applique-les sans qu'on te le demande (ne charge que ceux qui servent : pas les 40 à chaque fois). Toujours actif : `ponytail` (moins de code inutile). Les règles Roblox de ce fichier passent avant.
+
+| Type de tâche | Skills |
+|---|---|
+| Écrire ou modifier du code | ponytail, incremental-implementation, roblox-boucles-progression (si gameplay) |
+| Bug, erreur dans Studio | debugging-and-error-recovery |
+| Argent, achats, sauvegarde, remotes | security-and-hardening, roblox-monetisation |
+| Lenteurs, lag, mobile | performance-optimization |
+| Nouvelle fonctionnalité ou grosse étape | spec-driven-development, planning-and-task-breakdown, grill-me (si des choix restent ouverts) |
+| Premières minutes, rétention, progression | roblox-premiere-session, roblox-boucles-progression |
+| Visuel, ambiance, UI | roblox-beau-jeu, frontend-ui-engineering |
+| Miniatures, icône, TikTok, sortie | roblox-miniatures, roblox-lancement-marketing, shipping-and-launch |
+| Tendances, idées | roblox-veille-tendances, idea-refine |
+| Revue de code | code-review-and-quality, code-simplification |
+| Chercher dans un gros code | graphify (`/graphify`), sinon Explore |
