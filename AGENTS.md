@@ -1,5 +1,7 @@
 # Consignes pour Codex
 
+**Règle n°1 : simple et dans les codes Roblox.** Tout le monde doit comprendre le jeu en quelques secondes, sans lire. Une action principale, des contrôles évidents (PC et mobile), des repères visuels clairs, les codes Roblox habituels (boutons, chiffres qui montent, récompenses visibles). Toute idée qui complique l'écran ou les contrôles est refusée ou simplifiée.
+
 Mêmes règles que `CLAUDE.md` (lis-le en premier). En bref :
 - Jeux Roblox en Luau, code dans `src/`, synchronisé dans Studio par Rojo. Studio est joignable via le serveur MCP `Roblox_Studio`.
 - Avant de rendre : `stylua src` puis `selene src`, sans erreur.

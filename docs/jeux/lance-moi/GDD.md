@@ -2,6 +2,10 @@
 
 Titre de travail. Concept validé par l'utilisateur le 15/12 (note 80/100, voir `docs/recherche/RAPPORT.md`).
 
+## Règle n°1
+
+**Simple et dans les codes Roblox.** Tout le monde doit comprendre le jeu en quelques secondes, sans lire. Une action principale, des contrôles évidents (PC et mobile), des repères visuels clairs, les codes Roblox habituels (boutons, chiffres qui montent, récompenses visibles). Toute idée qui complique l'écran ou les contrôles est refusée ou simplifiée.
+
 ## En une phrase
 Tu te catapultes vers l'espace, chaque couche traversée fait tomber des créatures et objets de plus en plus rares, tu les exposes dans ta base, ta base rapporte de l'argent, l'argent améliore ton lanceur, tu montes plus haut.
 

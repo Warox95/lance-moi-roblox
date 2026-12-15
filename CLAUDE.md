@@ -1,5 +1,7 @@
 # Roblox Games — règles de l'équipe
 
+**Règle n°1 : simple et dans les codes Roblox.** Tout le monde doit comprendre le jeu en quelques secondes, sans lire. Une action principale, des contrôles évidents (PC et mobile), des repères visuels clairs, les codes Roblox habituels (boutons, chiffres qui montent, récompenses visibles). Toute idée qui complique l'écran ou les contrôles est refusée ou simplifiée.
+
 Jeux Roblox écrits en Luau. Code dans `src/` (synchronisé dans Studio par Rojo : `rojo serve`), un dossier par jeu si plusieurs.
 Une seule fenêtre Studio (celle de l utilisateur, synchro Rojo) : ne jamais en ouvrir une autre. Studio est piloté en direct par le serveur MCP officiel `Roblox_Studio` (lire l'arbre, exécuter du Luau, éditer des scripts, lancer un test).
 Outils (rokit.toml) : `rojo`, `selene` (lint), `stylua` (format), `luau-lsp` (types). Suivi : `docs/` (00 Tableau de bord, 01 Décisions, 02 Idées de jeux).
