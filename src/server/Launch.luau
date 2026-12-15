@@ -88,7 +88,9 @@ local function fragment(player, p, plan, i)
 			Color3.fromHex("77F5EC")
 		)
 	end
-	events.Toast:FireClient(player, "Fragment • " .. layer.name .. " +" .. coins .. " $")
+	-- Montant réellement crédité (boost x2 Argent compris).
+	local gained = coins * Boosts.mult(p, "cash")
+	events.Toast:FireClient(player, "Fragment • " .. layer.name .. " +" .. gained .. " $")
 end
 
 local function step(player, plan, t, pos, side)
@@ -144,7 +146,7 @@ local function step(player, plan, t, pos, side)
 		Economy.push(player)
 	end
 	if state.coins > before and amount > 0 then
-		events.Effect:FireClient(player, "coin", amount, plan.origin)
+		events.Effect:FireClient(player, "coin", amount * Boosts.mult(p, "cash"), plan.origin)
 	end
 	if t >= plan.total then
 		state.done = true

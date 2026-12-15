@@ -47,6 +47,14 @@ function Hud.start(remotes)
 	-- Compteurs en haut au centre (loin de la liste des joueurs en haut à droite).
 	local cash = Ui.counter(screen, UDim2.new(0.5, -88, 0, 28), "💰", gold)
 	local altitude = Ui.counter(screen, UDim2.new(0.5, 88, 0, 28), "⚡", mint)
+	-- En vol : compteur de chance 🍀 en haut au centre (« 2,40X »), qui pop et grossit à chaque trèfle.
+	local luck = Ui.counter(screen, UDim2.new(0.5, 0, 0, 42), "🍀", Ui.green)
+	local luckScale = Instance.new("UIScale")
+	luckScale.Parent = luck.Parent
+	luck.Parent.Visible = false
+	local function cashMult()
+		return state and Boosts.mult(state, "cash", workspace:GetServerTimeNow()) or 1
+	end
 	local function chip(x, y)
 		local label = center(box(screen, "TextLabel", UDim2.new(0.5, x, 0, y), offset(150, 26), slate, ""))
 		label.UICorner.CornerRadius = UDim.new(0.5, 0)
@@ -170,10 +178,10 @@ function Hud.start(remotes)
 		tick.TextColor3 = layer.accent
 		tick.TextWrapped = true
 	end
-	-- En vol : gros compteur ⚡ au centre, couleur de la planète, et nom de zone avec barre de progression.
+	-- En vol : compteur ⚡ en haut à gauche (couleur de la planète), nom de planète + barre sous la chance.
 	local bigScale = Instance.new("UIScale")
 	bigScale.Parent = altitude.Parent
-	local zoneBar = center(box(screen, "Frame", UDim2.new(0.5, 0, 0, 96), offset(250, 32), ink))
+	local zoneBar = center(box(screen, "Frame", UDim2.new(0.5, 0, 0, 102), offset(260, 30), ink))
 	zoneBar.UICorner.CornerRadius = UDim.new(0.5, 0)
 	zoneBar.Visible = false
 	local zoneFill = box(zoneBar, "Frame", UDim2.new(), scale(0, 1), mint)
@@ -593,14 +601,18 @@ function Hud.start(remotes)
 	recap.Visible = false
 	combo.Visible = false
 	buffs.Visible = false
-	local coins = 0
+	local coins, lastCombo = 0, 1
 	function api.race(run, t)
 		if run.coins > coins then
 			fx.sound("coin", nil, 1 + 0.12 * (run.combo - 1))
-			Ui.popup(combo, "+" .. run.combo, gold)
+			Ui.popup(buffs, "+" .. run.combo, gold)
 		end
 		coins = run.coins
-		combo.Text = string.format("×%d  •  %d", run.combo, run.coins)
+		-- Combo affiché seulement quand on enchaîne (×2 et plus), avec un pop à chaque palier.
+		if run.combo > lastCombo and run.combo >= 2 then
+			flash(combo, "COMBO ×" .. run.combo, gold, 1.2)
+		end
+		lastCombo = run.combo
 		local active = {}
 		if run.magnet > t then
 			table.insert(active, "Aimant " .. math.ceil(run.magnet - t) .. "s")
@@ -611,7 +623,8 @@ function Hud.start(remotes)
 		if run.shield then
 			table.insert(active, "Bouclier")
 		end
-		buffs.Text = #active > 0 and table.concat(active, "  ") or ("+" .. run.paid .. " $")
+		buffs.Text = #active > 0 and table.concat(active, "  ")
+			or ("+" .. Ui.short(run.paid * cashMult()) .. " $")
 	end
 	function api.recap(s)
 		recap.Text = string.format(
@@ -621,7 +634,7 @@ function Hud.start(remotes)
 			s.place,
 			s.record * 10,
 			s.coins,
-			s.paid,
+			s.paid * cashMult(),
 			s.best,
 			s.drops,
 			#s.bonuses,
@@ -632,18 +645,42 @@ function Hud.start(remotes)
 		combo.Visible = false
 		buffs.Visible = false
 	end
+	-- Chance affichée = bonus de rareté (niveau de chance) × boost trèfle (x2 dès le premier trèfle du vol).
+	local luckBoosted = false
+	function api.clover(count)
+		if count == 0 then
+			luckBoosted = state ~= nil and Boosts.mult(state, "luck", workspace:GetServerTimeNow()) > 1
+		end
+		local boosted = luckBoosted or count > 0
+		local value = (1 + 0.12 * (state and Economy.luck(state) or 0))
+			* (boosted and Boosts.kinds.luck.mult or 1)
+		luck.Text = (string.format("%.2fX", value):gsub("%.", ","))
+		local size = math.min(1.35 + 0.07 * count, 1.6)
+		if count == 0 then
+			luckScale.Scale = size
+			return
+		end
+		fx.sound("coin", nil, 1.5)
+		Ui.popup(luck, "+🍀", Ui.green)
+		luckScale.Scale = size + 0.35
+		Ui.tween(luckScale, 0.4, { Scale = size }, Enum.EasingStyle.Back)
+	end
 	function api.flight(active)
 		local shop = player.PlayerGui:FindFirstChild("Boutique")
 		if shop then
 			shop.Enabled = not active
 		end
-		coins = 0
+		coins, lastCombo = 0, 1
 		held = nil
 		menu = nil
 		panel.Visible = false
 		flying = active
-		combo.Visible = active
+		combo.Visible = false
 		buffs.Visible = active
+		luck.Parent.Visible = active
+		if active then
+			api.clover(0)
+		end
 		recap.Visible = false
 		controls.Visible = not active
 		column.Visible = not active
@@ -652,8 +689,8 @@ function Hud.start(remotes)
 		cash.Parent.Visible = not active
 		income.Visible, nextLayer.Visible, gaugeText.Visible = not active, not active, not active
 		local pill = altitude.Parent
-		Ui.tween(bigScale, 0.35, { Scale = active and 1.45 or 1 }, Enum.EasingStyle.Back)
-		Ui.tween(pill, 0.35, { Position = active and UDim2.new(0.5, 0, 0, 44) or UDim2.new(0.5, 88, 0, 28) })
+		Ui.tween(bigScale, 0.35, { Scale = active and 1.15 or 1 }, Enum.EasingStyle.Back)
+		Ui.tween(pill, 0.35, { Position = active and offset(106, 32) or UDim2.new(0.5, 88, 0, 28) })
 		zoneIndex = nil
 		if not active then
 			altitude.TextColor3 = mint

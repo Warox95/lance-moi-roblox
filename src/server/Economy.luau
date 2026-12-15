@@ -1,6 +1,7 @@
 local Shop = require(script.Parent.Shop)
 local shared = game:GetService("ReplicatedStorage").Shared
 local values = require(shared.Economy)
+local Boosts = require(shared.Boosts)
 local upgrades = require(shared.Config.Upgrades)
 local items = require(shared.Config.Items)
 local Progress = require(script.Parent.Progress)
@@ -186,10 +187,17 @@ function Economy.start(events, listen)
 				local changed = p and Progress.resetDay(p)
 				if p and (changed or next(p.placed)) then
 					local total = 0
+					-- Le « +X » au-dessus du socle montre le gain réel (pass x2 et boost x2 Argent compris).
+					local shown = (Shop.has(player, "cash2") and 2 or 1) * Boosts.mult(p, "cash")
 					for slot, id in p.placed do
 						local amount = values.rate(id, p)
 						total += amount
-						events.Effect:FireClient(player, "income", amount, Plots.position(player, slot))
+						events.Effect:FireClient(
+							player,
+							"income",
+							amount * shown,
+							Plots.position(player, slot)
+						)
 					end
 					if Shop.has(player, "cash2") then
 						total *= 2

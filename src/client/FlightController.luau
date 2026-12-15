@@ -241,7 +241,7 @@ function Controller.start(remotes, hud)
 			end
 			if nextState.clovers > state.clovers then
 				hud.toast("🍀 Chance x2 • +60 s !")
-				fx.sound("capsule")
+				hud.clover(nextState.clovers)
 			end
 			if nextState.hits > state.hits then
 				hud.toast("Impact • combo perdu")
