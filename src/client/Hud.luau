@@ -68,11 +68,21 @@ function Hud.start(remotes)
 	local api = {}
 	local charging
 	local player = Players.LocalPlayer
+	local input = game:GetService("UserInputService")
+	local keyF = if input.TouchEnabled and not input.KeyboardEnabled then "" else "  [F]"
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "LanceMoi"
 	screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	screen.ResetOnSpawn = false
 	screen.Parent = player:WaitForChild("PlayerGui")
+	screen.DescendantAdded:Connect(function(gui)
+		if gui:IsA("GuiButton") then
+			gui.Activated:Connect(function()
+				fx.sound("click")
+			end)
+		end
+	end)
+	fx.sound("music")
 	require(script.Parent:WaitForChild("Reveal"))(screen, remotes, box, center, flash)
 	local state, held, menu
 	local flying = false
@@ -108,9 +118,9 @@ function Hud.start(remotes)
 	local upgrades =
 		box(screen, "TextButton", offset(6, 87), offset(112, 38), blue, text.panel_upgrade_title[1])
 	local altitude = box(screen, "TextLabel", UDim2.new(1, -119, 0, 5), offset(113, 34), ink, "0 m")
-	local nextLayer = box(screen, "TextLabel", UDim2.new(1, -119, 0, 43), offset(113, 41), slate, "")
+	local nextLayer = box(screen, "TextLabel", UDim2.new(1, -119, 0, 41), offset(113, 20), slate, "")
 	nextLayer.TextWrapped = true
-	local rail = box(screen, "Frame", UDim2.new(1, -14, 0, 144), UDim2.new(0, 7, 0.64, -134), ink)
+	local rail = box(screen, "Frame", UDim2.new(1, -14, 0, 162), UDim2.new(0, 7, 0.64, -152), ink)
 	local function fraction(y)
 		local i = require(Shared.Course).layer(y)
 		local start = Layers[i].startY
@@ -143,7 +153,7 @@ function Hud.start(remotes)
 		end
 		local following = Layers[i + 1]
 		nextLayer.Text = following
-				and (following.name .. "\n+" .. math.ceil((following.startY - y) * 10) .. " m")
+				and (following.name .. " +" .. math.ceil((following.startY - y) * 10) .. " m")
 			or Layers[i].name
 		marker.Position = scale(0.5, 1 - fraction(y))
 	end
@@ -162,9 +172,10 @@ function Hud.start(remotes)
 	glow.Parent = zone
 	local needle = center(box(gauge, "Frame", scale(0, 0.5), offset(6, 21), Color3.new(1, 1, 1)))
 	local launch =
-		box(controls, "TextButton", scale(0, 0.55), scale(0.48, 0.45), mint, text.btn_launch[1] .. "  [F]")
+		box(controls, "TextButton", scale(0, 0.55), scale(0.48, 0.45), mint, text.btn_launch[1] .. keyF)
 	launch.TextColor3 = ink
 	local training = require(script.Parent:WaitForChild("Training"))(screen, controls, remotes, box, api)
+	local guide
 	local book =
 		box(screen, "TextButton", offset(6, 130), offset(112, 38), blue, text.panel_collection_title[1])
 	local rewards = box(screen, "TextButton", offset(6, 173), offset(112, 38), blue, "Objectifs")
@@ -194,6 +205,7 @@ function Hud.start(remotes)
 		flash(toast, message, color, 2.4)
 	end
 	function api.perfect()
+		fx.sound("perfect")
 		local wash = box(screen, "Frame", scale(0, 0), scale(1, 1), gold)
 		wash.BackgroundTransparency = 0.5
 		fx.tween(wash, 0.32, { BackgroundTransparency = 1 })
@@ -506,7 +518,7 @@ function Hud.start(remotes)
 	combo.UITextSizeConstraint.MaxTextSize = 28
 	local buffs = box(screen, "TextLabel", offset(6, 94), offset(112, 44), slate, "")
 	buffs.TextWrapped = true
-	local turbo = box(screen, "TextButton", UDim2.new(1, -155, 1, -105), offset(105, 52), blue, "TURBO")
+	local turbo = box(screen, "TextButton", UDim2.new(1, -290, 1, -120), offset(105, 52), blue, "TURBO")
 	turbo.Name = "Turbo"
 	local recap = center(box(screen, "TextLabel", scale(0.5, 0.5), scale(0.74, 0.42), ink, ""))
 	recap.Name = "BilanVol"
@@ -518,7 +530,12 @@ function Hud.start(remotes)
 	buffs.Visible = false
 	turbo.Visible = false
 	api.turbo = turbo.Activated
+	local coins = 0
 	function api.race(run, t, layer)
+		if run.coins > coins then
+			fx.sound("coin", nil, 1 + 0.12 * (run.combo - 1))
+		end
+		coins = run.coins
 		combo.Text = string.format("×%d  •  %d", run.combo, run.coins)
 		local active = {}
 		if run.magnet > t then
@@ -553,6 +570,11 @@ function Hud.start(remotes)
 		turbo.Visible = false
 	end
 	function api.flight(active)
+		local shop = player.PlayerGui:FindFirstChild("Boutique")
+		if shop then
+			shop.Enabled = not active
+		end
+		coins = 0
 		held = nil
 		menu = nil
 		panel.Visible = false
@@ -608,6 +630,12 @@ function Hud.start(remotes)
 		record = pointer("Record", -1, Color3.new(1, 1, 1))
 		forecast = pointer("Prochain lancer", 1, gold)
 	end
+	guide = require(script.Parent:WaitForChild("Tutorial"))(screen, {
+		launch = launch,
+		train = controls:FindFirstChild("Entrainer"),
+		collection = collection,
+		upgrades = upgrades,
+	})
 	local pickup = center(box(screen, "TextButton", scale(0.5, 0.76), offset(232, 46), gold, "Ramasser"))
 	pickup.TextColor3 = ink
 	pickup.Visible = false
@@ -621,6 +649,7 @@ function Hud.start(remotes)
 			forecast(Flight.apogee(state.power, 1, force))
 		end
 		previews()
+		guide(state)
 		if state.launches == 0 then
 			hint.Text = text.tutorial_tap_hold[1]
 		elseif reps < 3 then
@@ -736,7 +765,7 @@ function Hud.start(remotes)
 		if charging then
 			charging:Stop()
 		end
-		launch.Text = text.btn_launch[1] .. "  [F]"
+		launch.Text = text.btn_launch[1] .. keyF
 		remotes.Release:FireServer()
 	end)
 	context.Parent = screen

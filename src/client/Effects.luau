@@ -6,16 +6,26 @@ local sounds = require(config.Sounds)
 local layers = require(config.Layers)
 local me = game.Players.LocalPlayer
 local fx = {}
-function fx.sound(key, index)
-	local id = if index then sounds[key][index] else sounds[key]
+function fx.sound(key, index, speed)
+	local entry = if index then sounds[key][index] else sounds[key]
+	local id, volume = entry, 0.5
+	if type(entry) == "table" then
+		id, volume = entry[1], entry[2]
+	end
 	if not id or id == "" then
 		return
 	end
 	local sound = Instance.new("Sound")
 	sound.SoundId = id
+	sound.Volume = volume
+	sound.PlaybackSpeed = speed or 1
+	-- Musique et ambiances bouclent ; le reste est coupé à 6 s (pistes de la bibliothèque parfois longues).
+	sound.Looped = key == "music" or key == "ambient"
 	sound.Parent = game:GetService("SoundService")
 	sound:Play()
-	debris:AddItem(sound, 10)
+	if not sound.Looped then
+		debris:AddItem(sound, 6)
+	end
 	return sound
 end
 function fx.tween(obj, time, goal, style)
@@ -33,7 +43,7 @@ local function anchor(pos)
 	debris:AddItem(p, 2)
 	return p
 end
-local function money(amount, pos, coin)
+local function money(amount, pos)
 	local bubble = Instance.new("BillboardGui")
 	bubble.AlwaysOnTop = true
 	bubble.Size = UDim2.fromOffset(48, 18)
@@ -50,9 +60,6 @@ local function money(amount, pos, coin)
 	label.Parent = bubble
 	fx.tween(bubble, 0.7, { Size = UDim2.fromOffset(108, 34), StudsOffset = Vector3.yAxis * 3 })
 	task.delay(0.42, fx.tween, label, 0.4, { TextTransparency = 1, TextStrokeTransparency = 1 })
-	if coin then
-		fx.sound("coin")
-	end
 end
 local function burst(pos, fire)
 	local emitter = Instance.new("ParticleEmitter")
@@ -128,6 +135,9 @@ function fx.start(events)
 	events.Effect.OnClientEvent:Connect(function(kind, value, pos, extra)
 		if kind == "launch" then
 			launch(value, pos, extra)
+			if value == me then
+				fx.sound("launch")
+			end
 		elseif kind == "landing" then
 			burst(pos - Vector3.yAxis * 3, false)
 			if extra then
@@ -141,8 +151,7 @@ function fx.start(events)
 				value,
 				if kind == "coin" and me.Character
 					then me.Character:GetPivot().Position + Vector3.xAxis * 3
-					else pos,
-				kind == "coin"
+					else pos
 			)
 		else
 			fx.sound(kind)
