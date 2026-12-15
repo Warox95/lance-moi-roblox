@@ -116,6 +116,7 @@ return function(screen, events)
 				then require(config.Text).summit_loot_title[1]
 				elseif kind == "Retour" then "CAPSULES  ×" .. #entries
 				elseif kind == "Choix" then "POUSSIÈRE • CHOIX"
+				elseif kind == "Cadeau" then "CADEAU DE PRÉSENCE"
 				else "JOUR 7",
 			white
 		)

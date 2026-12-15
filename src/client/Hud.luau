@@ -80,6 +80,31 @@ function Hud.start(remotes)
 	local upgrades = Ui.menuButton(column, 2, Ui.green, "⬆", "Améliorer")
 	local book = Ui.menuButton(column, 3, Ui.purple, "📖", "Carnet")
 	local rewards = Ui.menuButton(column, 4, Ui.blue, "🎁", "Objectifs")
+	-- Bouton Objectifs : rose « Cadeau ! » dès qu'un cadeau (série ou présence) attend, sinon compte à rebours.
+	local giftReady = false
+	local function refreshGift()
+		if not state then
+			return
+		end
+		local left = math.ceil(state.giftAt - workspace:GetServerTimeNow())
+		local presence = state.giftDay < state.questDay
+		local ready = state.day < state.questDay or (presence and left <= 0)
+		rewards.Caption.Text = if ready
+			then "Cadeau !"
+			elseif presence then string.format("🎁 %d:%02d", left // 60, left % 60)
+			else "Objectifs"
+		rewards.BackgroundColor3 = if ready then Ui.pink else blue
+		if ready and not giftReady then
+			Ui.popup(rewards, "🎁", Ui.pink)
+		end
+		giftReady = ready
+	end
+	task.spawn(function()
+		while screen.Parent do
+			refreshGift()
+			task.wait(1)
+		end
+	end)
 	-- Échelle des couches, visible seulement en vol (à gauche, la colonne de boutons est alors cachée).
 	local rail = box(screen, "Frame", offset(14, 150), UDim2.new(0, 12, 0.6, -140), ink)
 	rail.Visible = false
@@ -257,6 +282,7 @@ function Hud.start(remotes)
 			.. state.day
 			.. "/"
 			.. table.concat(state.quests, ",")
+			.. state.giftDay
 			.. tostring(state.moon)
 			.. state.gear
 			.. "/"
@@ -665,29 +691,43 @@ function Hud.start(remotes)
 			record(profile.best)
 		end
 		if not state and profile.offline and profile.offline > 0 then
-			local away = center(
-				box(
-					screen,
-					"TextButton",
-					scale(0.5, 0.44),
-					scale(0.65, 0.22),
-					ink,
-					"Pendant ton absence : +" .. profile.offline .. " $\nContinuer"
-				)
-			)
+			-- Gains hors ligne des socles (plafonnés à 2 h, déjà crédités par le serveur).
+			local away, _, shut =
+				Ui.window(screen, scale(0.5, 0.45), offset(340, 230), "💤 Pendant ton absence")
 			away.ZIndex = 10
-			away.Activated:Connect(function()
+			local amount = box(away, "TextLabel", offset(10, 58), UDim2.new(1, -20, 0, 70), Ui.slate, "")
+			amount.TextColor3 = gold
+			amount.UITextSizeConstraint.MaxTextSize = 54
+			Ui.roll(amount, 0, " $", true)
+			local note = box(
+				away,
+				"TextLabel",
+				offset(10, 132),
+				UDim2.new(1, -20, 0, 26),
+				ink,
+				"Tes socles ont travaillé (2 h max)"
+			)
+			note.BackgroundTransparency = 1
+			local take = center(
+				box(away, "TextButton", UDim2.new(0.5, 0, 1, -38), offset(200, 54), Ui.green, "Récupérer")
+			)
+			take.UITextSizeConstraint.MaxTextSize = 30
+			away.Visible = true
+			Ui.roll(amount, profile.offline, " $")
+			local function collect()
+				Ui.popup(cash, "+" .. Ui.short(profile.offline) .. " $", gold)
+				fx.sound("coin")
 				away:Destroy()
-			end)
+			end
+			take.Activated:Connect(collect)
+			shut.Activated:Connect(collect)
 		end
 		local gained = state and math.floor(profile.cash) - math.floor(state.cash) or 0
 		if gained > 0 then
 			Ui.popup(cash, "+" .. Ui.short(gained) .. " $", gold)
 		end
 		state = profile
-		local gift = state.day < state.questDay
-		rewards.Caption.Text = if gift then "Cadeau !" else "Objectifs"
-		rewards.BackgroundColor3 = if gift then Ui.pink else blue
+		refreshGift()
 		local tier = false
 		for _, t in BookTiers do
 			tier = tier or (not state.book[tostring(t.at)] and Economy.percent(state) >= t.at)

@@ -190,13 +190,42 @@ return function(menu, p, row, box, events)
 			events.Reward:FireServer("daily")
 		end
 	end)
-	label("Quêtes • Minuit UTC • Récompenses automatiques").TextColor3 = mint
+	-- Cadeau de présence : compte à rebours, puis gros bouton rose.
+	local gift = box(row(), "TextButton", scale(0, 0), scale(1, 1), ink, "")
+	task.spawn(function()
+		while gift.Parent do
+			local left = math.ceil(p.giftAt - workspace:GetServerTimeNow())
+			gift.BackgroundColor3 = if p.giftDay < p.questDay and left <= 0 then Ui.pink else ink
+			gift.Text = if p.giftDay >= p.questDay
+				then "🎁 Cadeau du jour ✓ • Reviens demain"
+				elseif left > 0 then string.format("🎁 Cadeau dans %d:%02d", left // 60, left % 60)
+				else "🎁 Cadeau de présence • Ouvrir !"
+			task.wait(0.5)
+		end
+	end)
+	gift.Activated:Connect(function()
+		events.Reward:FireServer("gift")
+	end)
+	label("Missions du jour • Nouvelles à minuit UTC").TextColor3 = mint
 	for i, q in rewards.quests do
 		local goal = p.goals[i]
-		local text = if i == 3
-			then q.name .. " " .. layers[goal].name
-			else q.name .. " " .. p.quests[i] .. "/" .. goal
-		label(text .. " • +" .. q.cash .. " $" .. (p.quests[i] >= goal and " ✓" or ""))
+		local done = p.quests[i] >= goal
+		local line = label(
+			q.icon
+				.. " "
+				.. q.name
+				.. " "
+				.. math.min(p.quests[i], goal)
+				.. "/"
+				.. goal
+				.. " • +"
+				.. q.cash
+				.. " $"
+		)
+		if done then
+			line.Text ..= " ✓"
+			line.BackgroundColor3 = Ui.green
+		end
 	end
 	local line = row()
 	local input = box(line, "TextBox", scale(0, 0), scale(0.64, 1), ink, "")

@@ -29,7 +29,8 @@ function Economy.push(player, redraw)
 	-- Les indices numériques discontinus ne traversent pas toujours les RemoteEvents.
 	local state = table.clone(p)
 	state.offline = offline[player]
-	state.goals = Progress.goals(p)
+	state.goals = Progress.goals()
+	state.giftAt = Progress.giftAt(player)
 	state.placed = {}
 	for slot, id in p.placed do
 		state.placed[tostring(slot)] = id

@@ -36,6 +36,7 @@ local function fresh()
 		steps = {},
 		questDay = 0,
 		quests = { 0, 0, 0 },
+		giftDay = 0,
 		moon = false,
 		force = 0,
 		gear = 1,
@@ -133,6 +134,9 @@ local function validProfile(p)
 			return false
 		end
 	end
+	if p.giftDay ~= nil and (not validNumber(p.giftDay) or p.giftDay % 1 ~= 0) then
+		return false
+	end
 	if p.book ~= nil then
 		if type(p.book) ~= "table" then
 			return false
@@ -195,6 +199,7 @@ function Data.load(player)
 		profile.v = 3
 	end
 	profile.book = profile.book or {} -- profils v3 sauvegardés avant le Carnet à paliers
+	profile.giftDay = profile.giftDay or 0 -- profils sauvegardés avant le cadeau de présence
 	local revision = profile.revision or 0
 	profile.revision = nil
 	local placed = {}
