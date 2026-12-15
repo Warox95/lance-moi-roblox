@@ -2,6 +2,8 @@ local shared = game:GetService("ReplicatedStorage").Shared
 local values = require(shared.Economy)
 local upgrades = require(shared.Config.Upgrades)
 local items = require(shared.Config.Items)
+local Progress = require(script.Parent.Progress)
+local offline = setmetatable({}, { __mode = "k" })
 local Data = require(script.Parent.PlayerData)
 local Plots = require(script.Parent.Plots)
 local Economy = {}
@@ -19,6 +21,8 @@ function Economy.push(player, redraw)
 	stats.Record.Value = math.floor(p.best * 10)
 	-- Les indices numériques discontinus ne traversent pas toujours les RemoteEvents.
 	local state = table.clone(p)
+	state.offline = offline[player]
+	state.goals = Progress.goals(p)
 	state.placed = {}
 	for slot, id in p.placed do
 		state.placed[tostring(slot)] = id
@@ -34,6 +38,7 @@ function Economy.join(player)
 		stat.Parent = stats
 	end
 	stats.Parent = player
+	offline[player] = Progress.join(player, Data.get(player))
 	Economy.push(player, true)
 end
 local function take(p, id)
@@ -67,11 +72,12 @@ function Economy.start(events, listen)
 			if not p.placed[i] then
 				take(p, id)
 				p.placed[i] = id
+				Progress.step(player, p, 4)
 				Economy.push(player, true)
 				return
 			end
 		end
-		events.Toast:FireClient(player, "Tous les socles sont occupés")
+		events.Toast:FireClient(player, "Socles pleins !")
 	end)
 	listen("Sell", "string", function(player, id)
 		local p = Data.get(player)
@@ -91,7 +97,7 @@ function Economy.start(events, listen)
 			end
 		end
 		take(p, id)
-		p.cash += values.sellValue(id)
+		Progress.money(player, p, values.sellValue(id), "Sell")
 		Economy.push(player)
 	end)
 	listen("Upgrade", "string", function(player, kind)
@@ -102,10 +108,11 @@ function Economy.start(events, listen)
 		end
 		local cost = spec.cost(p[kind])
 		if not (cost > 0 and p.cash >= cost and p.cash < math.huge) then
-			events.Toast:FireClient(player, "Argent insuffisant")
+			events.Toast:FireClient(player, "Pas assez d'argent")
 			return
 		end
-		p.cash -= cost
+		Progress.money(player, p, -cost, kind)
+		Progress.step(player, p, 5)
 		p[kind] += 1
 		events.Effect:FireClient(player, "purchase")
 		Economy.push(player, kind == "slots")
@@ -115,12 +122,15 @@ function Economy.start(events, listen)
 			task.wait(1)
 			for _, player in game:GetService("Players"):GetPlayers() do
 				local p = Data.get(player)
-				if p and next(p.placed) then
+				local changed = p and Progress.resetDay(p)
+				if p and (changed or next(p.placed)) then
+					local total = 0
 					for slot, id in p.placed do
-						local amount = values.incomeOf(id)
-						p.cash += amount
+						local amount = values.rate(id, p)
+						total += amount
 						events.Effect:FireClient(player, "income", amount, Plots.position(player, slot))
 					end
+					Progress.money(player, p, total, "Pedestals")
 					Economy.push(player)
 				end
 			end

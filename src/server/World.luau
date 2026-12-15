@@ -58,6 +58,16 @@ local function base(root, index)
 		gold,
 		Enum.Material.Neon
 	)
+	local spring = part(
+		model,
+		"Trampoline",
+		vec(1, 13, 13),
+		cf * CFrame.new(18, 0.5, -10) * CFrame.Angles(0, 0, math.pi / 2),
+		rgb(35, 230, 187),
+		Enum.Material.Neon
+	)
+	spring.Shape = Enum.PartType.Cylinder
+	World.label(spring, "TRAMPOLINE ×2", spring.Color, 5, 50)
 	pad.Shape = Enum.PartType.Cylinder
 	World.label(pad, "LANCE-MOI !\n▼", gold, 6, 40)
 	for i = 1, 16 do
@@ -119,16 +129,6 @@ local function scenery(root)
 				decor(4, cf * CFrame.new(18 * side, 0, 0), vec(23, 9, 2), rgb(61, 94, 188))
 			end
 		end
-	end
-	decor(5, CFrame.new(0, 0, 205), vec(132, 132, 132), silver, true)
-	for j = -1, 1 do
-		decor(5, CFrame.new(j * 32, j * 15, 143 + 10 * math.abs(j)), vec(18, 18, 18), slate, true)
-	end
-	decor(6, CFrame.new(-210, 0, 0), vec(148, 148, 148), rgb(213, 73, 46), true)
-	decor(7, CFrame.new(205, 0, 0), vec(108, 108, 108), rgb(111, 157, 243), true)
-	for i = 1, 40 do
-		local ring = CFrame.new(205, 0, 0) * CFrame.Angles(0, 0, 0.35) * CFrame.Angles(0, i * math.pi / 20, 0)
-		decor(7, ring * CFrame.new(0, 0, 84), vec(14, 3, 21), rgb(183, 244, 255), false, true)
 	end
 end
 

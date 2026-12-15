@@ -33,6 +33,10 @@ local function positionCharacter(player, character, offset)
 	character:PivotTo(CFrame.lookAt(pos - forward * offset, pos + forward))
 end
 
+function Plots.onSpring(player, position)
+	local d = assigned[player].frame:PointToObjectSpace(position) - Vector3.new(18, 2.5, -10)
+	return d.X ^ 2 + d.Z ^ 2 <= 6.5 ^ 2 and d.Y >= 0 and d.Y <= 8
+end
 function Plots.home(player)
 	if player.Character then
 		positionCharacter(player, player.Character, 0)
@@ -93,6 +97,7 @@ local function exhibit(slot, item, plot, index)
 			remove(player, index)
 		end
 	end)
+	prompt.KeyboardKeyCode = Enum.KeyCode.R
 	prompt.Parent = figure
 	figure.Parent = slot
 end

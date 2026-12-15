@@ -1,13 +1,16 @@
 --!strict
 local items = require(script.Parent.Config.Items)
 local rarities = require(script.Parent.Config.Rarities)
+local function weight(r: any, luckLevel: number)
+	return r.weight * (1 + 0.12 * luckLevel) ^ (r.index - 1)
+end
 local function roll(layerIndex: number, luckLevel: number, rng: Random)
 	local pool = items.ByLayer[layerIndex]
 	local total = 0
 	local weights = {}
 	for i, item in pool do
 		local r = rarities[item.rarity]
-		total += r.weight * (1 + 0.12 * luckLevel) ^ (r.index - 1)
+		total += weight(r, luckLevel)
 		weights[i] = total
 	end
 	local draw = rng:NextNumber() * total
@@ -18,4 +21,4 @@ local function roll(layerIndex: number, luckLevel: number, rng: Random)
 	end
 	return pool[#pool].id
 end
-return { roll = roll }
+return { roll = roll, weight = weight }

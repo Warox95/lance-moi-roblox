@@ -10,6 +10,9 @@ local Economy = require(Shared:WaitForChild("Economy"))
 local Flight = require(Shared:WaitForChild("Flight"))
 
 local fx = require(script.Parent.Effects)
+local journal = require(script.Parent:WaitForChild("Journal"))
+local text = require(Config.Text)
+local Gear = require(Config.Gear)
 local Hud = {}
 local rgb = Color3.fromRGB
 local ink, slate, blue, mint, gold =
@@ -67,6 +70,7 @@ function Hud.start(remotes)
 	local player = Players.LocalPlayer
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "LanceMoi"
+	screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	screen.ResetOnSpawn = false
 	screen.Parent = player:WaitForChild("PlayerGui")
 	require(script.Parent:WaitForChild("Reveal"))(screen, remotes, box, center, flash)
@@ -75,11 +79,12 @@ function Hud.start(remotes)
 	local cash = box(screen, "TextLabel", offset(6, 5), offset(112, 34), ink, "…")
 	cash.TextColor3 = gold
 	local collection = box(screen, "TextButton", offset(6, 44), offset(112, 38), blue, "Collection")
-	local upgrades = box(screen, "TextButton", offset(6, 87), offset(112, 38), blue, "Améliorer")
+	local upgrades =
+		box(screen, "TextButton", offset(6, 87), offset(112, 38), blue, text.panel_upgrade_title[1])
 	local altitude = box(screen, "TextLabel", UDim2.new(1, -119, 0, 5), offset(113, 34), ink, "0 m")
 	local nextLayer = box(screen, "TextLabel", UDim2.new(1, -119, 0, 43), offset(113, 41), slate, "")
 	nextLayer.TextWrapped = true
-	local rail = box(screen, "Frame", UDim2.new(1, -14, 0, 92), UDim2.new(0, 7, 0.64, -82), ink)
+	local rail = box(screen, "Frame", UDim2.new(1, -14, 0, 144), UDim2.new(0, 7, 0.64, -134), ink)
 	local marker = center(box(rail, "Frame", scale(0.5, 1), offset(14, 9), gold))
 	marker.ZIndex = 2
 	for i, layer in ipairs(Layers) do
@@ -102,14 +107,15 @@ function Hud.start(remotes)
 			i += 1
 		end
 		local current, following = Layers[i], Layers[i + 1]
+		local planet = Layers[math.max(5, i + 1)]
 		local progress = 0
 		if following then
 			progress = (y - current.startY) / (following.startY - current.startY)
-			nextLayer.Text = following.name
+			nextLayer.Text = planet.name
 				.. " • "
-				.. (following.startY * 10)
+				.. (planet.startY * 10)
 				.. " m\n+"
-				.. math.ceil((following.startY - y) * 10)
+				.. math.ceil((planet.startY - y) * 10)
 				.. " m"
 		else
 			nextLayer.Text = "Nébuleuse !"
@@ -130,9 +136,15 @@ function Hud.start(remotes)
 	glow.Color = gold
 	glow.Parent = zone
 	local needle = center(box(gauge, "Frame", scale(0, 0.5), offset(6, 21), Color3.new(1, 1, 1)))
-	local launch = box(controls, "TextButton", scale(0.06, 0.55), scale(0.88, 0.45), mint, "LANCE-MOI !  [F]")
+	local launch =
+		box(controls, "TextButton", scale(0, 0.55), scale(0.48, 0.45), mint, text.btn_launch[1] .. "  [F]")
 	launch.TextColor3 = ink
+	local training = require(script.Parent:WaitForChild("Training"))(screen, controls, remotes, box, api)
+	local book =
+		box(screen, "TextButton", offset(6, 130), offset(112, 38), blue, text.panel_collection_title[1])
+	local rewards = box(screen, "TextButton", offset(6, 173), offset(112, 38), blue, "Objectifs")
 	local panel = center(box(screen, "Frame", scale(0.5, 0.52), scale(0.94, 0.88), ink))
+	panel.ZIndex = 4
 	panel.Visible = false
 	local bounds = Instance.new("UISizeConstraint")
 	bounds.MaxSize = Vector2.new(490, 510)
@@ -149,6 +161,8 @@ function Hud.start(remotes)
 	layout.Parent = list
 	local toast = center(box(screen, "TextLabel", scale(0.5, 0.28), UDim2.new(0.5, 0, 0, 42), ink, ""))
 	local banner = center(box(screen, "TextLabel", scale(0.5, 0.11), UDim2.new(0.39, 0, 0, 38), ink, ""))
+	toast.ZIndex = 6
+	banner.ZIndex = 6
 	toast.Visible = false
 	banner.Visible = false
 	function api.toast(message, color)
@@ -159,7 +173,7 @@ function Hud.start(remotes)
 		wash.BackgroundTransparency = 0.5
 		fx.tween(wash, 0.32, { BackgroundTransparency = 1 })
 		game:GetService("Debris"):AddItem(wash, 0.35)
-		flash(banner, "PARFAIT !", gold, 1.35)
+		flash(banner, text.txt_perfect[1], gold, 1.35)
 		local pulse = Instance.new("UIScale")
 		pulse.Scale = 0.45
 		pulse.Parent = banner
@@ -172,7 +186,12 @@ function Hud.start(remotes)
 	remotes.Toast.OnClientEvent:Connect(api.toast)
 
 	local lastKey
-	local names = { power = "Puissance", magnet = "Aimant", luck = "Chance", slots = "Socles" }
+	local names = {
+		power = text.panel_upgrade_power[1],
+		magnet = text.panel_upgrade_magnet[1],
+		luck = text.panel_upgrade_luck[1],
+		slots = text.panel_upgrade_pedestals[1],
+	}
 	local function draw()
 		if not menu or not state then
 			return
@@ -193,7 +212,21 @@ function Hud.start(remotes)
 				and ("Collection • " .. occupied .. "/" .. state.slots .. " socles")
 			or ("Améliorer • " .. math.floor(state.cash) .. " $")
 		-- Ne pas remplacer un bouton sous le doigt à chaque tick de revenu.
+		if menu == "book" then
+			title.Text = text.panel_collection_title[1]
+		elseif menu == "rewards" then
+			title.Text = "Objectifs • Codes • Saut"
+		end
 		local key = menu
+			.. state.questDay
+			.. "/"
+			.. state.day
+			.. "/"
+			.. table.concat(state.quests, ",")
+			.. tostring(state.moon)
+			.. state.gear
+			.. "/"
+			.. state.jumps
 			.. "/"
 			.. state.power
 			.. "/"
@@ -219,16 +252,11 @@ function Hud.start(remotes)
 		local function row()
 			return box(list, "Frame", offset(0, 0), UDim2.new(1, -6, 0, 58), slate)
 		end
-		if menu == "collection" then
+		if menu == "book" or menu == "rewards" then
+			journal(menu, state, row, box, remotes)
+		elseif menu == "collection" then
 			if #ids == 0 then
-				box(
-					row(),
-					"TextLabel",
-					scale(0, 0),
-					scale(1, 1),
-					slate,
-					"Sac vide • Lance-toi ou retire une trouvaille d’un socle."
-				)
+				box(row(), "TextLabel", scale(0, 0), scale(1, 1), slate, text.panel_collection_empty[1])
 			end
 			for _, id in ipairs(ids) do
 				local item = Items.ById[id]
@@ -245,7 +273,7 @@ function Hud.start(remotes)
 						.. "\n"
 						.. item.rarity
 						.. " • "
-						.. string.format("%.1f $/s", Economy.incomeOf(id))
+						.. string.format("%.1f $/s", Economy.rate(id, state))
 				)
 				name.TextColor3 = Rarities[item.rarity].color
 				local place = box(line, "TextButton", scale(0.54, 0.08), scale(0.21, 0.84), blue, "Poser")
@@ -268,6 +296,45 @@ function Hud.start(remotes)
 				end
 			end
 		else
+			local equipment = Gear[state.gear]
+			local nextGear = Gear[state.gear + 1]
+			local lineGear = row()
+			box(
+				lineGear,
+				"TextLabel",
+				scale(0, 0),
+				scale(0.44, 1),
+				ink,
+				equipment.name .. " ×" .. equipment.gain
+			)
+			if nextGear then
+				local buyGear = box(
+					lineGear,
+					"TextButton",
+					scale(0.45, 0),
+					scale(0.55, 1),
+					blue,
+					nextGear.name .. " ×" .. nextGear.gain .. "\n" .. nextGear.cost .. " $"
+				)
+				buyGear.Activated:Connect(function()
+					remotes.Gear:FireServer()
+				end)
+			end
+			if state.jumps > 0 then
+				local auto = box(
+					row(),
+					"TextButton",
+					scale(0, 0),
+					scale(1, 1),
+					blue,
+					api.auto and "Auto activé • Arrêter" or "Entraînement auto"
+				)
+				auto.Activated:Connect(function()
+					api.auto = not api.auto
+					auto.Text = api.auto and "Auto activé • Arrêter" or "Auto désactivé • Activer"
+					remotes.Auto:FireServer(api.auto)
+				end)
+			end
 			for _, kind in ipairs({ "power", "magnet", "luck", "slots" }) do
 				local line = row()
 				local level = state[kind]
@@ -278,7 +345,7 @@ function Hud.start(remotes)
 					scale(0, 0),
 					scale(0.56, 1),
 					slate,
-					names[kind] .. "  " .. level .. "/" .. data.max
+					(names[kind]:gsub("{n}", tostring(level)))
 				)
 				local full = level >= data.max
 				local buy = box(
@@ -287,7 +354,7 @@ function Hud.start(remotes)
 					scale(0.57, 0.08),
 					scale(0.42, 0.84),
 					full and ink or blue,
-					full and "MAX" or (data.cost(level) .. " $")
+					full and text.panel_upgrade_max[1] or (data.cost(level) .. " $")
 				)
 				if not full then
 					buy.Activated:Connect(function()
@@ -301,12 +368,19 @@ function Hud.start(remotes)
 		if held or flying then
 			return
 		end
+		lastKey = nil
 		menu = which
 		panel.Visible = menu ~= nil
 		controls.Visible = not menu
 		list.CanvasPosition = Vector2.zero
 		draw()
 	end
+	book.Activated:Connect(function()
+		open("book")
+	end)
+	rewards.Activated:Connect(function()
+		open("rewards")
+	end)
 	collection.Activated:Connect(function()
 		open("collection")
 	end)
@@ -322,25 +396,62 @@ function Hud.start(remotes)
 		panel.Visible = false
 		flying = active
 		controls.Visible = not active
+		book.Visible = not active
+		rewards.Visible = not active
 		collection.Visible = not active
 		upgrades.Visible = not active
 		if not active then
 			api.altitude(0)
 		end
 	end
-	remotes.State.OnClientEvent:Connect(function(profile)
+	remotes.State.OnClientEvent:Connect(function(profile, origin)
+		training(profile, origin)
+		if not state and profile.offline and profile.offline > 0 then
+			local away = center(
+				box(
+					screen,
+					"TextButton",
+					scale(0.5, 0.44),
+					scale(0.65, 0.22),
+					ink,
+					"Pendant ton absence : +" .. profile.offline .. " $\nContinuer"
+				)
+			)
+			away.ZIndex = 10
+			away.Activated:Connect(function()
+				away:Destroy()
+			end)
+		end
 		state = profile
+		rewards.Text = if state.day < state.questDay then "Cadeau • Objectifs" else "Objectifs"
 		cash.Text = math.floor(state.cash) .. " $"
 		if state.launches == 0 then
-			hint.Text = "Maintiens, puis relâche dans l’or !"
+			hint.Text = text.tutorial_tap_hold[1]
 		elseif not next(state.placed) then
-			hint.Text = "Collection • Pose ta trouvaille sur un socle"
+			hint.Text = text.tutorial_place_on_pedestal[1]
 		elseif state.power == 1 then
-			hint.Text = "Améliore la Puissance à 30 $"
+			hint.Text = if state.cash >= 30
+				then text.tutorial_upgrade_available[1]
+				else text.tutorial_money_starts[1]
 		else
 			hint.Text = "Record • " .. math.floor(state.best * 10) .. " m"
 		end
 		draw()
+	end)
+	remotes.Reward.OnClientEvent:Connect(function(kind)
+		if kind ~= "jump" then
+			return
+		end
+		open(nil)
+		local portal = center(
+			box(screen, "TextLabel", scale(0.5, 0.5), scale(0.05, 0.05), blue, "SAUT QUANTIQUE\n+25 %")
+		)
+		portal.ZIndex = 12
+		fx.tween(portal, 0.65, { Size = scale(1, 1), Rotation = 360 }, Enum.EasingStyle.Back)
+		task.delay(1, function()
+			fx.tween(portal, 0.5, { BackgroundTransparency = 1, TextTransparency = 1 })
+		end)
+		game:GetService("Debris"):AddItem(portal, 1.6)
 	end)
 	local context = Instance.new("InputContext")
 	context.Enabled = true
@@ -354,12 +465,19 @@ function Hud.start(remotes)
 	button.UIButton = launch
 	button.Parent = action
 	action.Pressed:Connect(function()
-		if flying or menu or held or not state or screen:FindFirstChild("Reveal") then
+		if
+			game:GetService("UserInputService"):GetFocusedTextBox()
+			or flying
+			or menu
+			or held
+			or not state
+			or screen:FindFirstChild("Reveal")
+		then
 			return
 		end
 		held = os.clock()
 		charging = fx.sound("charge")
-		launch.Text = "RELÂCHE !"
+		launch.Text = text.tutorial_release_gold[1]
 		remotes.ChargeStart:FireServer()
 	end)
 	action.Released:Connect(function()
@@ -370,7 +488,7 @@ function Hud.start(remotes)
 		if charging then
 			charging:Stop()
 		end
-		launch.Text = "LANCE-MOI !  [F]"
+		launch.Text = text.btn_launch[1] .. "  [F]"
 		remotes.Release:FireServer()
 	end)
 	context.Parent = screen

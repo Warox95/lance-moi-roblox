@@ -7,6 +7,20 @@ local scale = UDim2.fromScale
 local ink = Color3.fromRGB(13, 16, 42)
 local white = Color3.new(1, 1, 1)
 return function(screen, events, box, center, flash)
+	local invite = center(
+		box(screen, "TextButton", scale(0.5, 0.21), UDim2.fromOffset(168, 35), ink, "Inviter des amis")
+	)
+	invite.Visible = false
+	invite.Activated:Connect(function()
+		invite.Visible = false
+		pcall(function()
+			local social = game:GetService("SocialService")
+			local player = game.Players.LocalPlayer
+			if social:CanSendGameInviteAsync(player) then
+				social:PromptGameInvite(player)
+			end
+		end)
+	end)
 	local card = box(screen, "TextLabel", scale(0.02, 0.2), scale(0.35, 0.11), ink, "")
 	card.Visible = false
 	local news = center(box(screen, "TextLabel", scale(0.5, 0.055), UDim2.new(0.74, 0, 0, 32), ink, ""))
@@ -35,6 +49,9 @@ return function(screen, events, box, center, flash)
 		end
 		local item = items[best.id]
 		local rarity = rarities[item.rarity]
+		if rarity.index >= 4 then
+			flash(invite, "Inviter des amis", rarity.color, 14)
+		end
 		fx.sound("capsule")
 		if kind == "Vol" then
 			flash(card, item.name .. "\n" .. item.rarity, rarity.color, 1.5)
@@ -65,7 +82,7 @@ return function(screen, events, box, center, flash)
 			0.85,
 			0.09,
 			if kind == "Sommet"
-				then "BUTIN DU SOMMET"
+				then require(config.Text).summit_loot_title[1]
 				elseif kind == "Retour" then "CAPSULES  ×" .. #entries
 				else "JOUR 7",
 			white
@@ -92,11 +109,10 @@ return function(screen, events, box, center, flash)
 		for i = 1, 16 do
 			local angle = i * math.pi / 8
 			local spark = center(box(cover, "Frame", scale(0.5, 0.5), UDim2.fromOffset(10, 10), rarity.color))
-			fx.tween(
-				spark,
-				0.5,
-				{ Position = scale(0.5 + 0.48 * math.cos(angle), 0.5 + 0.46 * math.sin(angle)), BackgroundTransparency = 1 }
-			)
+			fx.tween(spark, 0.5, {
+				Position = scale(0.5 + 0.48 * math.cos(angle), 0.5 + 0.46 * math.sin(angle)),
+				BackgroundTransparency = 1,
+			})
 		end
 		for i, entry in entries do
 			local obj = items[entry.id]

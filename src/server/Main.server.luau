@@ -9,6 +9,10 @@ local events = Instance.new("Folder")
 events.Name = "Remotes"
 for _, name in
 	{
+		"Train",
+		"Gear",
+		"Auto",
+		"Reward",
 		"ChargeStart",
 		"Release",
 		"Collect",
@@ -63,6 +67,8 @@ local function listen(name, kind, handler)
 	end)
 end
 Plots.init(World.build(), Economy.unplace)
+local Board = require(script.Parent.Board)
+Board.start()
 Data.start()
 Economy.start(events, listen)
 Launch.start(events, listen)
@@ -80,6 +86,7 @@ local function join(player)
 	end
 	if Data.load(player) then
 		Economy.join(player)
+		Board.submit(player, Data.get(player).best)
 	end
 end
 Players.PlayerRemoving:Connect(function(player)

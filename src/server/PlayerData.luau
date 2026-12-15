@@ -24,7 +24,18 @@ local function retry(action)
 end
 local function fresh()
 	return {
-		v = 1,
+		v = 2,
+		day = 0,
+		streak = 0,
+		lastSeen = 0,
+		codes = {},
+		steps = {},
+		questDay = 0,
+		quests = { 0, 0, 0 },
+		moon = false,
+		force = 0,
+		gear = 1,
+		jumps = 0,
 		cash = 0,
 		power = 1,
 		magnet = 0,
@@ -48,7 +59,7 @@ end
 local function validProfile(p)
 	if
 		type(p) ~= "table"
-		or p.v ~= 1
+		or (p.v ~= 1 and p.v ~= 2)
 		or type(p.inv) ~= "table"
 		or type(p.seen) ~= "table"
 		or type(p.placed) ~= "table"
@@ -65,6 +76,28 @@ local function validProfile(p)
 	end
 	if p.revision ~= nil and (not validNumber(p.revision) or p.revision % 1 ~= 0 or p.revision >= 2 ^ 53) then
 		return false
+	end
+	if p.v == 2 then
+		for _, k in { "force", "gear", "jumps", "day", "streak", "lastSeen", "questDay" } do
+			if not validNumber(p[k]) or (k ~= "force" and p[k] % 1 ~= 0) then
+				return false
+			end
+		end
+		if
+			not require(config.Gear)[p.gear]
+			or p.streak > 7
+			or type(p.moon) ~= "boolean"
+			or type(p.codes) ~= "table"
+			or type(p.steps) ~= "table"
+			or type(p.quests) ~= "table"
+		then
+			return false
+		end
+		for i = 1, 3 do
+			if not validNumber(p.quests[i]) then
+				return false
+			end
+		end
 	end
 	local defaults = fresh()
 	for kind, spec in upgrades do
@@ -105,6 +138,15 @@ function Data.load(player)
 		return nil
 	end
 	local profile = if ok and raw then raw else fresh()
+	if profile.v == 1 then
+		for k, v in fresh() do
+			if profile[k] == nil then
+				profile[k] = v
+			end
+		end
+		profile.v = 2
+		profile.moon = profile.best >= require(config.Layers)[5].startY
+	end
 	local revision = profile.revision or 0
 	profile.revision = nil
 	local placed = {}
@@ -124,6 +166,10 @@ local function save(s)
 	end
 	s.busy = true
 	local snapshot = table.clone(s.profile)
+	snapshot.lastSeen = os.time()
+	for _, k in { "quests", "steps", "codes" } do
+		snapshot[k] = table.clone(snapshot[k])
+	end
 	snapshot.inv = table.clone(snapshot.inv)
 	snapshot.seen = table.clone(snapshot.seen)
 	snapshot.placed = {}

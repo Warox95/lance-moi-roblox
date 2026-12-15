@@ -2,6 +2,10 @@ local storage = game:GetService("ReplicatedStorage")
 local events = storage:WaitForChild("Remotes")
 for _, name in
 	{
+		"Train",
+		"Gear",
+		"Auto",
+		"Reward",
 		"ChargeStart",
 		"Release",
 		"Collect",
@@ -21,7 +25,7 @@ do
 end
 local shared = storage:WaitForChild("Shared")
 local config = shared:WaitForChild("Config")
-for _, name in { "Layers", "Items", "Rarities", "Upgrades", "Sounds", "Lore" } do
+for _, name in { "Layers", "Items", "Rarities", "Upgrades", "Sounds", "Lore", "Gear", "Text", "Rewards" } do
 	config:WaitForChild(name)
 end
 local hud = require(script.Parent:WaitForChild("Hud")).start(events)
