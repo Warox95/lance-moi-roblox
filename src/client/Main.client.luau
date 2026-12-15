@@ -29,7 +29,7 @@ end
 local shared = storage:WaitForChild("Shared")
 local config = shared:WaitForChild("Config")
 for _, name in
-	{ "Layers", "Items", "Rarities", "Upgrades", "Sounds", "Lore", "Gear", "Text", "Rewards", "Looks" }
+	{ "Layers", "Items", "Rarities", "Upgrades", "Sounds", "Lore", "Gear", "Text", "Rewards", "Looks", "Vfx" }
 do
 	config:WaitForChild(name)
 end

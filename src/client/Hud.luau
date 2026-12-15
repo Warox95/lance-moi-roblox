@@ -170,6 +170,18 @@ function Hud.start(remotes)
 		tick.TextColor3 = layer.accent
 		tick.TextWrapped = true
 	end
+	-- En vol : gros compteur ⚡ au centre, couleur de la planète, et nom de zone avec barre de progression.
+	local bigScale = Instance.new("UIScale")
+	bigScale.Parent = altitude.Parent
+	local zoneBar = center(box(screen, "Frame", UDim2.new(0.5, 0, 0, 96), offset(250, 32), ink))
+	zoneBar.UICorner.CornerRadius = UDim.new(0.5, 0)
+	zoneBar.Visible = false
+	local zoneFill = box(zoneBar, "Frame", UDim2.new(), scale(0, 1), mint)
+	zoneFill.UICorner.CornerRadius = UDim.new(0.5, 0)
+	local zoneName = box(zoneBar, "TextLabel", UDim2.new(), scale(1, 1), ink, "")
+	zoneName.BackgroundTransparency = 1
+	zoneName.ZIndex = 2
+	local zoneIndex
 	-- Au sol, le compteur ⚡ montre la puissance du prochain lancer ; en vol, la puissance atteinte.
 	local groundPower = 0
 	function api.forecast(value)
@@ -193,6 +205,20 @@ function Hud.start(remotes)
 				and (following.name .. " +" .. Ui.short(math.ceil((following.startY - y) * 10)) .. " ⚡")
 			or Layers[i].name
 		marker.Position = scale(0.5, 1 - fraction(y))
+		if flying then
+			local layer = Layers[i]
+			local span = following and following.startY - layer.startY or 5000
+			zoneFill.Size = scale(math.clamp((y - layer.startY) / span, 0.04, 1), 1)
+			if i ~= zoneIndex then
+				zoneIndex = i
+				zoneName.Text = layer.name
+				zoneFill.BackgroundColor3 = layer.accent
+				altitude.TextColor3 = layer.accent
+				if i > 1 then
+					Ui.popup(zoneBar, "🚀 " .. layer.name, layer.accent)
+				end
+			end
+		end
 	end
 	api.altitude(0)
 
@@ -551,10 +577,13 @@ function Hud.start(remotes)
 	close.Activated:Connect(function()
 		open(nil)
 	end)
-	local combo = box(screen, "TextLabel", offset(6, 48), offset(112, 42), ink, "")
+	-- Combo à droite, au milieu : loin de la liste des joueurs (haut) et du saut tactile (bas).
+	local combo = box(screen, "TextLabel", UDim2.new(1, -16, 0.4, 0), offset(150, 54), ink, "")
+	combo.AnchorPoint = Vector2.new(1, 0.5)
 	combo.TextColor3 = gold
-	combo.UITextSizeConstraint.MaxTextSize = 28
-	local buffs = box(screen, "TextLabel", offset(6, 94), offset(112, 44), slate, "")
+	combo.UITextSizeConstraint.MaxTextSize = 34
+	local buffs = box(screen, "TextLabel", UDim2.new(1, -16, 0.4, 36), offset(150, 44), slate, "")
+	buffs.AnchorPoint = Vector2.new(1, 0)
 	buffs.TextWrapped = true
 	local recap = center(box(screen, "TextLabel", scale(0.5, 0.5), scale(0.74, 0.42), ink, ""))
 	recap.Name = "BilanVol"
@@ -619,7 +648,15 @@ function Hud.start(remotes)
 		controls.Visible = not active
 		column.Visible = not active
 		rail.Visible = active
+		zoneBar.Visible = active
+		cash.Parent.Visible = not active
+		income.Visible, nextLayer.Visible, gaugeText.Visible = not active, not active, not active
+		local pill = altitude.Parent
+		Ui.tween(bigScale, 0.35, { Scale = active and 1.45 or 1 }, Enum.EasingStyle.Back)
+		Ui.tween(pill, 0.35, { Position = active and UDim2.new(0.5, 0, 0, 44) or UDim2.new(0.5, 88, 0, 28) })
+		zoneIndex = nil
 		if not active then
+			altitude.TextColor3 = mint
 			api.altitude(0)
 		end
 	end
