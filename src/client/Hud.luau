@@ -661,19 +661,16 @@ function Hud.start(remotes)
 		record = pointer("Record", -1, Color3.new(1, 1, 1))
 		forecast = pointer("Prochain lancer", 1, gold)
 	end
-	-- Panneau ouvert : la flèche passe du bouton rond au bouton à toucher dedans.
+	-- Panneau ouvert : le doigt passe du bouton rond au bouton à toucher dedans.
 	guide = require(script.Parent:WaitForChild("Tutorial"))(screen, {
 		launch = launch,
 		train = controls:FindFirstChild("Entrainer"),
-		collection = function()
-			return menu == "collection" and list:FindFirstChild("Poser", true) or collection
-		end,
 		upgrades = function()
 			return menu == "upgrades" and powerButton or upgrades
 		end,
 	}, function()
-		return flying
-	end)
+		return flying, held and Flight.chargeQuality(os.clock() - held)
+	end, { column, controls }, remotes)
 	local home
 	local pickup = center(box(screen, "TextButton", scale(0.5, 0.76), offset(232, 46), gold, "Ramasser"))
 	pickup.TextColor3 = ink
