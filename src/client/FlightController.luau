@@ -205,6 +205,20 @@ function Controller.start(remotes, hud)
 		watch(owner)
 	end
 	local updateSky = skyController()
+	local Course = require(shared.Course)
+	local runway = require(script.Parent.Runway)
+	local input = game:GetService("UserInputService")
+	local controls = require(player.PlayerScripts:WaitForChild("PlayerModule")):GetControls()
+	local request = false
+	hud.turbo:Connect(function()
+		request = true
+	end)
+	local receive
+	remotes.Collect.OnClientEvent:Connect(function(id, state)
+		if receive then
+			receive(id, state)
+		end
+	end)
 	local stop
 	player.CharacterRemoving:Connect(function()
 		if stop then
@@ -226,21 +240,36 @@ function Controller.start(remotes, hud)
 		local rotation = root.CFrame.Rotation
 		local offset = Vector3.zero
 		local highest = 1
-		local lastTime = 0
+		local lastSent = -1
+		local state = Course.new()
 		local folder = Instance.new("Folder")
 		folder.Name = "VolLocal"
 		folder.Parent = workspace
-		local orbs = {}
-		local gold = Color3.fromRGB(255, 200, 40)
-		for _, pickup in ipairs(plan.pickups) do
-			local color = pickup.capsule and Layers[pickup.layer].skyColor:Lerp(Color3.new(1, 1, 1), 0.35)
-				or gold
-			local size = pickup.capsule and Vector3.new(4, 6, 4) or Vector3.one * 3
-			local orb = ball(folder, pickup.capsule and "Capsule" or "Pièce", size, color)
-			orb.Position = pickup.position
-			orbs[pickup] = orb
+		local draw = runway(folder, plan)
+		local bank = 0
+		local finishAt
+		local turboUntil = 0
+		request = false
+		receive = function(id, nextState)
+			if id ~= plan.flightId then
+				return
+			end
+			if #nextState.bonuses > #state.bonuses then
+				hud.toast(nextState.bonuses[#nextState.bonuses] .. " !")
+			end
+			if nextState.blocks > state.blocks then
+				hud.toast("Bouclier • protégé !")
+			end
+			if nextState.hits > state.hits then
+				hud.toast("Impact • combo perdu")
+			end
+			state = nextState
+			plan.jumpAt = state.jumpAt
+			if state.done then
+				finishAt = os.clock() + 2.6
+				hud.recap(state)
+			end
 		end
-		local chute
 		human.PlatformStand = true
 		camera.CameraType = Enum.CameraType.Scriptable
 		local oldFov = camera.FieldOfView
@@ -256,6 +285,7 @@ function Controller.start(remotes, hud)
 		end
 		stop = function()
 			stop = nil
+			receive = nil
 			RunService:UnbindFromRenderStep("LanceMoiVol")
 			folder:Destroy()
 			if root.Parent and human.Health > 0 then
@@ -281,38 +311,67 @@ function Controller.start(remotes, hud)
 		end
 		RunService:BindToRenderStep("LanceMoiVol", Enum.RenderPriority.Camera.Value + 1, function(dt)
 			local t = math.max(0, workspace:GetServerTimeNow() - plan.start)
-			if t >= plan.total or not root.Parent or human.Health <= 0 then
+			if
+				t >= plan.total + 5
+				or (finishAt and os.clock() >= finishAt)
+				or not root.Parent
+				or human.Health <= 0
+			then
 				stop()
 				return
 			end
-			camera.FieldOfView = 70
-				+ 25 * math.clamp(math.min(t / 0.1, (1 - t) / 0.9), 0, 1)
-				- 16 * math.clamp(1 - math.abs(t - plan.tUp - 0.45) / 0.55, 0, 1)
-			local y = Flight.altitudeAt(plan, t)
-			if t < plan.tUp then
-				-- With the camera looking up, screen-up points towards positive Z.
-				local move = human.MoveDirection
-				offset += Vector3.new(move.X, 0, -move.Z) * 45 * dt
-				if offset.Magnitude > 35 then
-					offset = offset.Unit * 35
-				end
-			else
-				offset *= math.max(0, 1 - dt / (plan.total - t))
+			if t >= plan.total then
+				folder:ClearAllChildren()
+				root.CFrame = CFrame.new(plan.origin) * rotation
+				root.AssemblyLinearVelocity = Vector3.zero
+				camera.CFrame = oldFrame
+				camera.FieldOfView = oldFov
+				return
 			end
-			local pos = plan.origin + offset + Vector3.yAxis * y
-			root.CFrame = CFrame.new(pos) * rotation
+			local y = Flight.altitudeAt(plan, t)
+			local blend = math.clamp((t - plan.tUp) / 0.6, 0, 1)
+			local function key(a, b)
+				return (input:IsKeyDown(Enum.KeyCode[a]) or input:IsKeyDown(Enum.KeyCode[b])) and 1 or 0
+			end
+			local move = controls:GetMoveVector()
+			local x = key("D", "Right") - key("Q", "Left")
+			local z = key("S", "Down") - key("Z", "Up")
+			if x ~= 0 or z ~= 0 then
+				move = Vector3.new(x, 0, z)
+			end
+			if move.Magnitude > 1 then
+				move = move.Unit
+			end
+			local dir = Vector3.new(move.X, 0, move.Z * (blend * 2 - 1))
+			offset = Course.limit(offset + dir * (t < turboUntil and 120 or 60) * dt)
+			if t - lastSent >= 0.125 then
+				if request and not state.used[tostring(Course.layer(y))] and t >= turboUntil then
+					turboUntil = t + 0.65
+				end
+				remotes.Collect:FireServer({ id = plan.flightId, t = t, pos = offset, turbo = request })
+				request = false
+				lastSent = t
+			end
+			bank += (-move.X * 0.48 - bank) * math.min(1, dt * 10)
+			local spin = math.clamp((state.spin - t) * 2, 0, 1) * 2 * math.pi
+			local pos = plan.origin + offset * math.clamp((plan.total - t) / 0.38, 0, 1) + Vector3.yAxis * y
+			root.CFrame = CFrame.new(pos) * CFrame.Angles(dir.Z * 0.32, spin, bank) * rotation
 			root.AssemblyLinearVelocity = Vector3.zero
 			root.AssemblyAngularVelocity = Vector3.zero
-			local below = CFrame.lookAt(pos + Vector3.new(0, -17, 6), pos + Vector3.yAxis * 10)
-			local behind = CFrame.lookAt(pos + Vector3.new(0, 7, 19), pos)
-			local blend = math.max(1 - math.clamp(y / 25, 0, 1), math.clamp((t - plan.tUp) / 0.6, 0, 1))
-			camera.CFrame = below:Lerp(behind, blend)
+			camera.FieldOfView = 74
+				+ move.Magnitude * 6
+				+ (t < state.turbo and 13 or 0)
+				- 14 * math.clamp(1 - math.abs(t - plan.tUp - 0.3) / 0.6, 0, 1)
+			local below = CFrame.lookAt(pos + Vector3.new(0, -42, 10), pos)
+			local above = CFrame.lookAt(pos + Vector3.new(0, 42, 10), pos)
+			local behind = CFrame.lookAt(pos + Vector3.new(0, 7, 28), pos)
+			camera.CFrame = below
+				:Lerp(behind, math.max(1 - math.clamp(y / 50, 0, 1), math.min(1, blend * 2)))
+				:Lerp(above, math.max(0, blend * 2 - 1)) * CFrame.Angles(0, 0, bank * 0.22)
 			camera.Focus = CFrame.new(pos)
-			if t >= plan.total - 2 then
-				chute = chute or ball(folder, "Parachute", Vector3.new(12, 3, 12), gold)
-				chute.Position = pos + Vector3.yAxis * 6
-			end
-			local layer = updateSky(y, plan.apogee)
+			draw(t, pos, offset, state, bank)
+			local layer = updateSky(y, plan.apogee * (plan.jumpAt and 1.08 or 1))
+			hud.race(state, t, layer)
 			if layer > highest then
 				highest = layer
 				fx.sound("layer")
@@ -323,22 +382,6 @@ function Controller.start(remotes, hud)
 				)
 			end
 			hud.altitude(y)
-			for pickup, orb in pairs(orbs) do
-				-- Sweep through the crossing even if a single frame spans hundreds of studs.
-				local delta = pickup.position - pos
-				local crossed = t >= pickup.t and lastTime <= pickup.t
-				local near = delta.Magnitude <= plan.radius
-					or (crossed and Vector3.new(delta.X, 0, delta.Z).Magnitude <= plan.radius)
-				if t >= pickup.t - 0.25 and t <= pickup.t + 1.5 and near then
-					remotes.Collect:FireServer(pickup.id)
-					orb:Destroy()
-					orbs[pickup] = nil
-				elseif t > pickup.t + 1.5 then
-					orb:Destroy()
-					orbs[pickup] = nil
-				end
-			end
-			lastTime = t
 		end)
 	end)
 end

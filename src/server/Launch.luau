@@ -13,14 +13,8 @@ local held, lastJump = {}, {}
 local charging, flights = {}, {}
 local Launch = {}
 local events
-local function layerAt(y)
-	for i = #Layers, 1, -1 do
-		if y >= Layers[i].startY then
-			return i
-		end
-	end
-	return 1
-end
+local Course = require(shared.Course)
+local layerAt = Course.layer
 local function rootOf(player)
 	local character = player.Character
 	local human = character and character:FindFirstChildOfClass("Humanoid")
@@ -50,95 +44,112 @@ local function launch(player, quality, bonus)
 		tUp = Flight.ascentTime(height),
 		pickups = {},
 		radius = Upgrades.magnet.radius(p.magnet) + 2 * values.count(p, "magnet"),
-		topRoll = Loot.roll(layerAt(height), values.luck(p), rng),
 	}
 	plan.total = Flight.totalTime(plan)
-	local phase = rng:NextInteger(1, 4)
-	for i = 1, math.floor(plan.tUp / 1.2) do
-		local t = i * 1.2
-		local y = Flight.altitudeAt(plan, t)
-		local angle = rng:NextNumber(0, 2 * math.pi)
-		local offset = Vector3.new(math.cos(angle), 0, math.sin(angle)) * rng:NextNumber(0, 30)
-		plan.pickups[i] = {
-			id = serial * 100 + i,
-			t = t,
-			position = plan.origin + offset + Vector3.yAxis * y,
-			capsule = (i - phase) % 4 == 0,
-			layer = layerAt(y),
-		}
-	end
-	local reached = layerAt(height)
-	local previous = p.best
-	if height > previous then
-		require(script.Parent.Board).submit(player, height, events)
-	end
+	Course.build(plan, rng)
 	Progress.step(player, p, 2)
 	Progress.advance(events, player, p, 1)
-	Progress.advance(events, player, p, 3, reached)
-	if reached >= 5 then
-		p.moon = true
-	end
-	p.best = math.max(p.best, height)
 	p.launches += 1
-	plan.discovery = not p.seen[plan.topRoll]
-	local top = Drops.grant(p, plan.topRoll)
-	Progress.step(player, p, 3)
-	if reached >= 3 then
-		Progress.step(player, p, 6)
-	end
 	plan.group = {}
 	events.Effect:FireAllClients("launch", player, plan.origin, plan.total)
 	plan.start = workspace:GetServerTimeNow()
 	held[player] = nil
 	flights[player] = plan
 	events.Launched:FireClient(player, plan)
-	Economy.push(player)
-	for i = 2, layerAt(height) do
-		local layer = Layers[i]
-		task.delay(plan.tUp * (1 - math.sqrt(1 - layer.startY / height)), function()
-			if flights[player] == plan then
-				if plan.fragments[i] then
-					return
-				end
-				plan.fragments[i] = true
-				local coins = math.round(5 * 1.8 ^ (i - 1))
-				Progress.money(player, p, coins, "Fragment")
-				if rng:NextNumber() < 0.12 then
-					local entry = Drops.grant(p, Loot.roll(i, values.luck(p), rng))
-					plan.discovery = plan.discovery or entry.new
-					table.insert(plan.group, entry)
-					Drops.show(events, player, entry, "Vol")
-				end
-				Economy.push(player)
-				if i >= 5 and previous < layer.startY then
-					local destinations = { "la Lune", "la Planète rouge", "les Anneaux", "la Nébuleuse" }
-					events.News:FireAllClients(
-						player.DisplayName
-							.. " a atteint "
-							.. destinations[i - 4]
-							.. " pour la première fois !",
-						Color3.fromHex("77F5EC")
-					)
-				end
-				events.Toast:FireClient(player, "Fragment • " .. layer.name .. " +" .. coins .. " $")
-			end
-		end)
+	plan.state = Course.new()
+	plan.previous = p.best
+	plan.character = player.Character
+	local income = 0
+	for _, id in p.placed do
+		income += values.rate(id, p)
 	end
-	task.delay(plan.tUp + 0.6, function()
-		if flights[player] == plan then
-			Drops.show(events, player, top, "Sommet")
+	plan.cap = math.floor(60 * math.max(1, income))
+	Economy.push(player)
+end
+
+local function fragment(player, p, plan, i)
+	local previous = plan.previous
+	local layer = Layers[i]
+	plan.fragments[i] = true
+	local coins = math.round(5 * 1.8 ^ (i - 1))
+	Progress.money(player, p, coins, "Fragment")
+	if rng:NextNumber() < 0.12 then
+		local entry = Drops.grant(p, Loot.roll(i, values.luck(p), rng))
+		plan.discovery = plan.discovery or entry.new
+		table.insert(plan.group, entry)
+		Drops.show(events, player, entry, "Vol")
+	end
+	Economy.push(player)
+	if i >= 5 and previous < layer.startY then
+		local destinations = { "la Lune", "la Planète rouge", "les Anneaux", "la Nébuleuse" }
+		events.News:FireAllClients(
+			player.DisplayName .. " a atteint " .. destinations[i - 4] .. " pour la première fois !",
+			Color3.fromHex("77F5EC")
+		)
+	end
+	events.Toast:FireClient(player, "Fragment • " .. layer.name .. " +" .. coins .. " $")
+end
+
+local function step(player, plan, t, pos, turbo)
+	local p = Data.get(player)
+	local state = plan.state
+	local before = state.coins
+	local function grant(level)
+		local entry = Drops.grant(p, Loot.roll(level, values.luck(p), rng))
+		plan.discovery = plan.discovery or entry.new
+		Progress.advance(events, player, p, 2)
+		table.insert(plan.group, entry)
+		Drops.show(events, player, entry, "Vol")
+		Economy.push(player)
+	end
+	Course.advance(plan, state, t, pos, turbo, grant)
+	local y = Flight.altitudeAt(plan, math.min(t, plan.tUp))
+	local reached = layerAt(y)
+	for i = 2, reached do
+		if not plan.fragments[i] then
+			fragment(player, p, plan, i)
 		end
-	end)
-	task.delay(plan.total, function()
-		if flights[player] == plan then
-			events.Effect:FireAllClients("landing", player, plan.origin, plan.discovery)
-			if #plan.group > 0 then
-				events.Drop:FireClient(player, "Retour", plan.group)
-			end
-			flights[player] = nil
-			Plots.home(player)
+	end
+	if t >= plan.tUp and not plan.top then
+		plan.top = Drops.grant(p, Loot.roll(reached, values.luck(p), rng))
+		plan.discovery = plan.discovery or plan.top.new
+		if y > p.best then
+			require(script.Parent.Board).submit(player, y, events)
 		end
-	end)
+		p.best = math.max(p.best, y)
+		Progress.advance(events, player, p, 3, reached)
+		Progress.step(player, p, 3)
+		if reached >= 3 then
+			Progress.step(player, p, 6)
+		end
+		if reached >= 5 then
+			p.moon = true
+		end
+		Drops.show(events, player, plan.top, "Vol")
+		Economy.push(player)
+	end
+	-- Dix pièces/s à ×5 avec bonus et couches (~×1,3) donnent environ 46 s de revenu.
+	local amount = math.min(plan.cap, math.floor(plan.cap * state.score / (85 * plan.total))) - state.paid
+	if amount > 0 then
+		state.paid += amount
+		Progress.money(player, p, amount, "Orbs")
+		Economy.push(player)
+	end
+	if state.coins > before and amount > 0 then
+		events.Effect:FireClient(player, "coin", amount, plan.origin + state.pos + Vector3.yAxis * y)
+	end
+	state.jumpAt = plan.jumpAt
+	if t >= plan.total then
+		state.done = true
+		state.height = y
+		state.record = p.best
+		state.newRecord = y > plan.previous
+		state.drops = #plan.group + 1
+		events.Effect:FireAllClients("landing", player, plan.origin, plan.discovery)
+		flights[player] = nil
+		Plots.home(player)
+	end
+	events.Collect:FireClient(player, plan.flightId, state)
 end
 local function finish()
 	local group = {}
@@ -188,64 +199,28 @@ local function release(player)
 		events.Toast:FireClient(player, "Regroupement • reste sur le lanceur (3 s)")
 	end
 end
-local function collect(player, id)
+local function collect(player, batch)
 	local plan = flights[player]
-	if not plan or math.floor(id / 100) ~= plan.flightId then
+	if not plan or batch.id ~= plan.flightId or not rootOf(player) or player.Character ~= plan.character then
 		return
 	end
-	id = id % 100
-	if id % 1 ~= 0 or id < 1 or id > #plan.pickups then
-		return
-	end
-	local orb = plan.pickups[id]
-	local dt = workspace:GetServerTimeNow() - plan.start - orb.t
-	if orb.taken or dt < -0.3 or dt > 1.5 then
-		return
-	end
-	local root = rootOf(player)
-	if not root then
-		return
-	end
-	local delta = root.Position - orb.position
-	if not (Vector3.new(delta.X, 0, delta.Z).Magnitude <= plan.radius + 8) then
-		return
-	end
-	-- Tolère le retard de réplication et le passage entre deux images.
-	local minY = math.min(
-		Flight.altitudeAt(plan, orb.t - 0.4),
-		Flight.altitudeAt(plan, orb.t + math.max(0.4, dt + 0.15))
-	)
-	local maxY = Flight.altitudeAt(plan, math.min(plan.tUp, orb.t + math.max(0.4, dt + 0.15)))
-	local lateral = root.Position - plan.origin
-	if not (Vector3.new(lateral.X, 0, lateral.Z).Magnitude <= 37) then
-		return
-	end
+	local t, pos = batch.t, batch.pos
+	local now = workspace:GetServerTimeNow() - plan.start
 	if
-		not (
-			root.Position.Y >= plan.origin.Y + minY - plan.radius - 8
-			and root.Position.Y <= plan.origin.Y + maxY + plan.radius + 8
+		typeof(t) ~= "number"
+		or typeof(pos) ~= "Vector3"
+		or not (
+			pos.Magnitude <= 80.01
+			and pos.Y == 0
+			and t > plan.state.time
+			and t <= now + 0.03
+			and t >= now - 0.45
+			and t < plan.total
 		)
 	then
 		return
 	end
-	local p = Data.get(player)
-	if not p then
-		return
-	end
-	orb.taken = true
-	if orb.capsule then
-		local item = Loot.roll(orb.layer, values.luck(p), rng)
-		plan.discovery = plan.discovery or not p.seen[item]
-		local entry = Drops.grant(p, item)
-		Progress.advance(events, player, p, 2)
-		table.insert(plan.group, entry)
-		Drops.show(events, player, entry, "Vol")
-	else
-		local coins = math.floor(3 * 1.8 ^ (orb.layer - 1))
-		Progress.money(player, p, coins, "Orbs")
-		events.Effect:FireClient(player, "coin", coins, orb.position)
-	end
-	Economy.push(player)
+	step(player, plan, t, pos, batch.turbo == true)
 end
 local gear = require(shared.Config.Gear)
 local lastTap, auto = {}, {}
@@ -373,7 +348,18 @@ function Launch.start(remotes, listen)
 		charging[player] = os.clock()
 	end)
 	listen("Release", nil, release)
-	listen("Collect", "number", collect)
+	listen("Collect", "table", collect)
+	game:GetService("RunService").Heartbeat:Connect(function()
+		local now = workspace:GetServerTimeNow()
+		for player, plan in flights do
+			local elapsed = now - plan.start
+			if not Data.get(player) or not rootOf(player) or player.Character ~= plan.character then
+				flights[player] = nil
+			elseif elapsed >= plan.total + 0.15 or elapsed - plan.state.time > 0.5 then
+				step(player, plan, math.min(plan.total, elapsed - 0.15), plan.state.pos, false)
+			end
+		end
+	end)
 end
 function Launch.clear(player)
 	held[player], lastJump[player] = nil, nil

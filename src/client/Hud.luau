@@ -502,11 +502,66 @@ function Hud.start(remotes)
 	close.Activated:Connect(function()
 		open(nil)
 	end)
+	local combo = box(screen, "TextLabel", offset(6, 48), offset(112, 42), ink, "")
+	combo.TextColor3 = gold
+	combo.UITextSizeConstraint.MaxTextSize = 28
+	local buffs = box(screen, "TextLabel", offset(6, 94), offset(112, 44), slate, "")
+	buffs.TextWrapped = true
+	local turbo = box(screen, "TextButton", UDim2.new(1, -155, 1, -105), offset(105, 52), blue, "TURBO")
+	turbo.Name = "Turbo"
+	local recap = center(box(screen, "TextLabel", scale(0.5, 0.5), scale(0.74, 0.42), ink, ""))
+	recap.Name = "BilanVol"
+	recap.TextWrapped = true
+	recap.ZIndex = 35
+	recap.TextColor3 = gold
+	recap.Visible = false
+	combo.Visible = false
+	buffs.Visible = false
+	turbo.Visible = false
+	api.turbo = turbo.Activated
+	function api.race(run, t, layer)
+		combo.Text = string.format("×%d  •  %d", run.combo, run.coins)
+		local active = {}
+		if run.magnet > t then
+			table.insert(active, "Aimant " .. math.ceil(run.magnet - t) .. "s")
+		end
+		if run.double > t then
+			table.insert(active, "×2 " .. math.ceil(run.double - t) .. "s")
+		end
+		if run.shield then
+			table.insert(active, "Bouclier")
+		end
+		buffs.Text = #active > 0 and table.concat(active, "  ") or ("+" .. run.paid .. " $")
+		turbo.Text = run.used[tostring(layer)] and "ÉPUISÉ" or "TURBO"
+		turbo.BackgroundColor3 = run.used[tostring(layer)] and slate or blue
+	end
+	function api.recap(s)
+		recap.Text = string.format(
+			"%s   •   %d m    |    Record %d m\n%d pièces   +%d $   •   Combo max ×%d\n%d trouvailles   •   %d bonus\n%s",
+			s.newRecord and "NOUVEAU RECORD" or "ATTERRISSAGE",
+			s.height * 10,
+			s.record * 10,
+			s.coins,
+			s.paid,
+			s.best,
+			s.drops,
+			#s.bonuses,
+			table.concat(s.bonuses, "  •  ")
+		)
+		recap.Visible = true
+		combo.Visible = false
+		buffs.Visible = false
+		turbo.Visible = false
+	end
 	function api.flight(active)
 		held = nil
 		menu = nil
 		panel.Visible = false
 		flying = active
+		combo.Visible = active
+		buffs.Visible = active
+		turbo.Visible = active
+		recap.Visible = false
 		controls.Visible = not active
 		book.Visible = not active
 		rewards.Visible = not active

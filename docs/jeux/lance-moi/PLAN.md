@@ -102,3 +102,30 @@ Source : `docs/recherche/8_mecaniques_top30.md` section 4 et skill `roblox-boucl
 9. **Compagnon d'orbite** : on équipe 1 trouvaille (2 avec le Carnet à 50 %) qui tourne autour du joueur et donne un bonus au choix (Force par tap, rayon d'aimant ou revenu) ; une trouvaille équipée n'est pas posée ; bonus additifs plafonnés, delta affiché avant d'équiper.
 10. **Doublons → poussière de couche** ; après 10 doublons d'une même couche, choix d'une trouvaille manquante de cette couche. Paliers du Carnet à 25/50/75/100 % (chance gagnée).
 11. Saut quantique : garde Force, Carnet, compagnons et socles ; ne remet que Puissance, Aimant, Chance et argent ; aperçu pertes/gains avant de confirmer.
+
+## Cahier S5 · vol pilotable, plein de pièces et bonus, vols plus longs (retour de l'utilisateur, 15/12, PRIORITAIRE)
+1. **Vols plus longs** : montée `8 + 4,5 × ln(1 + sommet/150)` s (≈ 14 s au début, ≈ 30 s en fin de jeu) ; descente en **planeur/parachute pilotable** de 6 à 8 s avec ses propres pièces. Garder le ralenti au sommet.
+2. **Pilotage** : couloir latéral élargi (rayon 80), vitesse 60, inclinaison du personnage et de la caméra dans les virages, joystick mobile + ZQSD/flèches ; sensation de vitesse (lignes, FOV) ; bouton **Turbo** court (1 charge par couche) qui accélère le déplacement latéral.
+3. **Beaucoup de pièces** : motifs de pièces façon jeu de course (lignes, arcs, spirales, losanges) toutes les ~0,6 s, sur tout le couloir, valeur selon la couche ; aimant qui attire visiblement.
+4. **Combo** : pièces attrapées à la suite (moins d'1 s d'écart) → multiplicateur ×1 à ×5 affiché en gros, qui casse si on rate ou si on touche un obstacle.
+5. **Bonus dans l'air** (anneaux à traverser) : Aimant géant 5 s, Pièces ×2 8 s, Pluie de capsules (3 capsules apparaissent devant), Super-saut (+8 % de hauteur pour ce vol, accordé par le serveur et prévu dans le plan de vol), Bouclier (ignore un obstacle).
+6. **Obstacles légers** selon la couche (oiseaux, nuages d'orage, débris, astéroïdes) : les toucher casse le combo et fait tourner le joueur 0,5 s ; jamais de perte de butin.
+7. **Fin de vol** : écran récapitulatif rapide (pièces, meilleur combo, bonus, trouvailles, record) avant de rendre la main.
+8. Serveur : le plan de vol contient pièces, anneaux, obstacles et Super-saut ; chaque ramassage validé par fenêtre de temps et distance latérale, par lots pour limiter le réseau, identifiant de vol, plafond de gain par vol. Équilibrage : l'argent des pièces d'un bon vol ≈ 30 à 60 s de revenu des socles.
+
+## Cahier S5b · une atmosphère par palier, frontières bien visibles (retour de l'utilisateur, 15/12, PRIORITAIRE)
+L'utilisateur trouve les planètes du ciel moches et inutiles. À la place :
+1. **Retirer les planètes flottantes vues depuis le sol.** Une planète n'existe plus que comme décor DANS sa couche (ex. sol de cratères et grosse lune qui remplit l'écran une fois dans la couche Lune).
+2. **Chaque couche = une ambiance complète et distincte**, interpolée en douceur à l'intérieur de la couche mais qui change nettement à la frontière : couleur du ciel (Sky/Atmosphere : densité, couleur, halo), brouillard, éclairage (ClockTime, Ambient, ColorCorrection, Bloom), particules propres (Prairie : pollen ; Nuages : brume et nuages qui défilent ; Aurore : rubans néon vert/violet ; Orbite : étoiles et débris ; Lune : poussière grise ; Planète rouge : tempête de sable rouge ; Anneaux : cristaux de glace ; Nébuleuse : nuages roses et étincelles), son d'ambiance (ids vides pour l'instant).
+3. **Frontières visibles** : à chaque `startY`, une grande membrane horizontale translucide et lumineuse aux couleurs de la couche suivante, avec son nom ; on la voit depuis le sol comme un plafond qui brille ; la traverser = flash plein écran, whoosh, bannière « NUAGES ! », et la membrane se déchire en particules.
+4. **Jauge d'altitude dans la base** : une grande colonne à côté du pad, peinte en bandes de couleur des 8 couches, avec un repère « Record » et un repère « Prochain lancer » qui monte en direct pendant qu'on s'entraîne. On voit au sol qu'on s'approche de la couche suivante.
+5. L'altimètre du HUD reprend les mêmes couleurs de bandes.
+
+## Cahier S5c · destinations et transitions spectaculaires (vision de l'utilisateur, 15/12, à faire avec S5b)
+« Tu sautes, tu décolles dans l'espace avec des transitions stylées, tu dépasses une planète, tu atterris dessus, une créature tombe, puis la planète suivante… » Noms fictifs qui donnent envie (pas forcément de vraies planètes).
+1. **Nouveaux noms des couches** (garder les ids) : 1 Prairie Pétillante · 2 Mer de Nuages · 3 Voile Aurore · 4 Station Orbitale · 5 Lune Guimauve · 6 Planète Braise · 7 Glacia aux Anneaux · 8 Nébuleuse Bonbon. Mettre à jour Layers, HUD, bannières, Carnet.
+2. **Chaque vol se termine sur la destination la plus haute atteinte** : au lieu de redescendre direct à la base, le joueur dépasse la planète/île de sa couche de sommet, plonge et **atterrit dessus** (île-nuage, plateforme aurore, station spatiale, surface de lune guimauve, sol de braise, banquise à anneaux, île de nébuleuse). Chaque destination est un petit décor soigné à part, placé à son altitude.
+3. **La créature tombe** : à l'atterrissage, la capsule du sommet tombe du ciel avec un impact (onde, poussière, tremblement), s'ouvre et la créature sort (= la révélation). Le joueur la ramasse en marchant dessus ou en touchant le bouton.
+4. **Retour** : après la révélation, une fusée/portail ramène à la base en 2 s (transition), ou bouton « Rentrer » ; ne jamais bloquer plus de 8 s.
+5. **Transitions entre couches** : chaque frontière a son effet propre : traversée de nuages en plein écran, rideau d'aurore, **saut en hyperespace** (étirement des étoiles) en entrant à la Station Orbitale, vortex rose pour la Nébuleuse. Caméra qui tourne légèrement, son, bannière avec le nom.
+6. Serveur : le plan de vol inclut la phase destination (durée fixe) ; la capsule du sommet reste tirée et créditée par le serveur ; le ramassage au sol n'est qu'un effet visuel (aucun gain ne dépend du client).
