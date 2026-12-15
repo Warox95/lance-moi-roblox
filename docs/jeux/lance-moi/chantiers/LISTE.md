@@ -11,6 +11,8 @@ Sources : `docs/recherche/8_mecaniques_top30.md` (section 4), skills `roblox-bea
 | 2 | c2-animations | Belles animations procédurales : saut, vol, atterrissage, créatures, UI | à faire |
 | 2b | c2b-recompenses | Écrans de récompense : ouverture de capsule avec suspense, couleur et son par rareté, « NOUVEAU ! », moment filmable | en cours |
 | 3 | c3-premiere-minute | Première minute : flèche/guide vers chaque action, un seul objectif épinglé, premier lancer en moins de 10 s | en cours |
+| 3b | c3b-tuto-zero-friction | Tuto zéro friction : guidé de bout en bout la 1re minute, une action à la fois | à faire |
+| 3c | c6-vfx | Effets visuels : lancer, traînées, capsules, atterrissage (banques gratuites, crédits TIERS.md) | à faire |
 | 4 | c4-carnet | Carnet : silhouettes par planète, % de complétion, paliers récompensés | en cours |
 | 5 | c5-retour | Retour quotidien : 3 missions courtes, cadeau de présence, gains hors ligne plafonnés | en cours |
 | 6 | c6-pets | Compagnon d'orbite équipé (un bonus au choix), delta affiché avant équipement | à faire |
