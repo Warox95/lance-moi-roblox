@@ -130,7 +130,7 @@ function Controller.start(remotes, hud)
 		local track = Instance.new("Folder")
 		track.Parent = folder
 		local draw = runway(track, plan)
-		local island, scene, center, islandLevel
+		local island, scene, center, islandY
 		local item = {}
 		local walk = Vector3.zero
 		local collected = false
@@ -248,14 +248,15 @@ function Controller.start(remotes, hud)
 			local elapsed = t - plan.landAt
 			local peak = Flight.altitudeAt(plan, plan.tUp)
 			local landing, level = Flight.destination(peak)
-			if y >= Layers[level].startY and y >= landing - 85 and islandLevel ~= level then
+			-- Le Super-saut peut déplacer l'atterrissage après la création de l'île.
+			if y >= Layers[level].startY and y >= landing - 85 and islandY ~= landing then
 				if island then
 					island:Destroy()
 				end
 				island = Instance.new("Folder")
 				island.Name = Layers[level].name
 				island.Parent = folder
-				islandLevel = level
+				islandY = landing
 				center = plan.origin + Vector3.new(28, landing, -20)
 				scene = destination(island, Layers[level], center - Vector3.yAxis * 3, item)
 			end

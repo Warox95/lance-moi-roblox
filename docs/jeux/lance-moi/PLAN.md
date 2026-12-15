@@ -12,6 +12,13 @@ Répartition : Claude pilote (design, décisions, relecture finale) · Codex éc
 | S5 · Test fermé | amis testeurs, équilibrage, mobile, perfs | taux de rebond et durée de session acceptables |
 | S6 · Sortie | publication (avec l'accord de l'utilisateur), événement de Noël/hiver | — |
 
+## État S5 + S5b + S5c (relecture Claude, 15/12, session cloud sans Studio)
+- **Vérifié** : `rojo build`, `selene src` (0 erreur, 0 avertissement), `stylua --check src` OK ; `luau-lsp analyze` sans erreur réelle. Simulation hors Studio (Lune) des modules partagés `Flight` + `Course` sur 8 vols (Puissance 1 à 20, pilote et immobile) : atterrissage = destination, tous les objets balayés par le serveur, combo ×5 atteint, aucun crash.
+- **Corrigé** : montée plafonnée à 30 s (36,8 s en fin de jeu avant) ; île de destination reconstruite si le Super-saut déplace l'atterrissage sans changer de couche (avant : saut d'image à l'arrivée).
+- **Relu côté serveur, conforme** : positions recalculées par le serveur à 60 studs/s max (×2 en Turbo, 1 par couche), fenêtre de temps et identifiant de vol, plafond de gain = 60 s de revenu, capsules et butin du sommet tirés par le serveur, ramassage au sol purement visuel.
+- **Pas testé en jeu** (aucune fenêtre Studio accessible depuis le cloud) : rendu des 8 atmosphères, membranes et transitions plein écran, jauge de la base, planeur, récap, atterrissage + créature + retour, lisibilité mobile, multijoueur (lancer groupé). À faire dans Studio avant de passer à S6.
+- Reste à faire : sons (ids vides), particules propres par couche à valider visuellement, équilibrage (un bon pilote atteint le plafond de gain à chaque vol), sons d'ambiance.
+
 ## Cahier technique S1 (ce que Codex code)
 
 ### Arborescence (Rojo, `default.project.json` inchangé)
