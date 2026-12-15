@@ -7,7 +7,7 @@ local scale = UDim2.fromScale
 return function(screen, controls, events, box, api)
 	local gold = Color3.fromHex("FFCF48")
 	local ink = Color3.fromHex("101933")
-	local tap = box(controls, "TextButton", scale(0.5, 0.55), scale(0.5, 0.45), gold, "ENTRAÎNE-TOI [E]")
+	local tap = box(controls, "TextButton", scale(0.5, 0.55), scale(0.5, 0.45), gold, "MAINTIENS [E]")
 	tap.TextColor3 = ink
 	local meter = box(controls, "TextLabel", UDim2.fromOffset(0, -35), UDim2.new(1, 0, 0, 30), ink, "")
 	local fill = box(meter, "Frame", scale(0, 0.9), scale(0, 0.1), gold)
@@ -43,22 +43,59 @@ return function(screen, controls, events, box, api)
 		shown += (target - shown) * math.min(1, dt * 18)
 		meter.Text = ranks[rank] .. " • Force des jambes " .. math.round(shown) .. " 💪"
 	end)
-	local function train()
-		if controls.Visible and not screen:FindFirstChild("Reveal") then
-			events.Train:FireServer()
+	local service = game:GetService("UserInputService")
+	local held
+	local function release(input)
+		if
+			held
+			and (
+				not input
+				or input == held
+				or (
+					held.UserInputType == Enum.UserInputType.MouseButton1
+					and input.UserInputType == held.UserInputType
+				)
+			)
+		then
+			held = nil
+			events.Train:FireServer(false)
 		end
 	end
-	tap.Activated:Connect(train)
-	game:GetService("UserInputService").InputBegan:Connect(function(input, used)
-		if not used and input.KeyCode == Enum.KeyCode.E then
-			train()
+	local function press(input)
+		if held or not controls.Visible or screen:FindFirstChild("Reveal") then
+			return
+		end
+		held = input
+		events.Train:FireServer(true)
+	end
+	tap.InputBegan:Connect(function(input)
+		if
+			input.UserInputType == Enum.UserInputType.Touch
+			or input.UserInputType == Enum.UserInputType.MouseButton1
+		then
+			press(input)
 		end
 	end)
-	events.Train.OnClientEvent:Connect(function(force, gain, spring)
+	service.InputBegan:Connect(function(input, used)
+		if not used and input.KeyCode == Enum.KeyCode.E then
+			press(input)
+		end
+	end)
+	service.InputEnded:Connect(release)
+	service.WindowFocusReleased:Connect(function()
+		release()
+	end)
+	controls:GetPropertyChangedSignal("Visible"):Connect(function()
+		if not controls.Visible then
+			release()
+		end
+	end)
+	events.Train.OnClientEvent:Connect(function(force, gain, spring, reps)
 		if not power then
 			return
 		end
 		update(force)
+		api.training(force, reps)
 		if spring then
 			local character = game.Players.LocalPlayer.Character
 			local root = character and character:FindFirstChild("HumanoidRootPart")

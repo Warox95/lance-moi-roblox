@@ -6,6 +6,19 @@ local fx = require(script.Parent.Effects)
 local scale = UDim2.fromScale
 local ink = Color3.fromRGB(13, 16, 42)
 local white = Color3.new(1, 1, 1)
+local function describe(entry)
+	local item = items[entry.id]
+	local symbol = ({ "●", "◆", "★", "✦", "♛", "☀", "☄" })[rarities[item.rarity].index]
+	return string.format(
+		"%s • %s %s • %s\n%.1f $/s • %s",
+		item.name,
+		symbol,
+		item.rarity,
+		entry.new and "NOUVEAU +2 Force" or "Doublon +1 poussière",
+		entry.rate,
+		require(config.Layers)[item.layer].name
+	)
+end
 return function(screen, events, box, center, flash)
 	local invite = center(
 		box(screen, "TextButton", scale(0.5, 0.21), UDim2.fromOffset(168, 35), ink, "Inviter des amis")
@@ -54,7 +67,7 @@ return function(screen, events, box, center, flash)
 		end
 		fx.sound("capsule")
 		if kind == "Vol" then
-			flash(card, item.name .. "\n" .. item.rarity, rarity.color, 1.5)
+			flash(card, describe(best), rarity.color, 1.5)
 			return
 		end
 		local previous = screen:FindFirstChild("Reveal")
@@ -84,6 +97,7 @@ return function(screen, events, box, center, flash)
 			if kind == "Sommet"
 				then require(config.Text).summit_loot_title[1]
 				elseif kind == "Retour" then "CAPSULES  ×" .. #entries
+				elseif kind == "Choix" then "POUSSIÈRE • CHOIX"
 				else "JOUR 7",
 			white
 		)
@@ -120,7 +134,7 @@ return function(screen, events, box, center, flash)
 				0.24 + (i - 0.5) * 0.4 / #entries,
 				0.94,
 				0.36 / #entries,
-				obj.name .. " • " .. obj.rarity .. (entry.new and "  ★ NOUVEAU !" or ""),
+				describe(entry),
 				rarities[obj.rarity].color
 			)
 			name.UITextSizeConstraint.MaxTextSize = 32

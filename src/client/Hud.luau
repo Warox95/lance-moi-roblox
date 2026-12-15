@@ -78,6 +78,32 @@ function Hud.start(remotes)
 	local flying = false
 	local cash = box(screen, "TextLabel", offset(6, 5), offset(112, 34), ink, "…")
 	cash.TextColor3 = gold
+	local gaugeText = box(screen, "TextLabel", UDim2.new(0.5, 0, 0, 20), UDim2.new(1, -245, 0, 30), slate, "")
+	center(gaugeText)
+	local maxGauge = Instance.new("UISizeConstraint")
+	maxGauge.MaxSize = Vector2.new(158, 30)
+	maxGauge.Parent = gaugeText
+	task.spawn(function()
+		while screen.Parent do
+			local left = math.ceil((workspace:GetAttribute("RainUntil") or 0) - workspace:GetServerTimeNow())
+			if left > 0 then
+				local x = math.random(6, 94) / 100
+				local capsule = box(screen, "Frame", scale(x, -0.05), offset(13, 22), mint)
+				capsule.Rotation = 20
+				box(capsule, "Frame", scale(0, 0.42), scale(1, 0.16), gold)
+				fx.tween(
+					capsule,
+					1.5,
+					{ Position = scale(x - 0.05, 1.05), Rotation = 140 },
+					Enum.EasingStyle.Linear
+				)
+				game:GetService("Debris"):AddItem(capsule, 1.6)
+			end
+			gaugeText.Text = left > 0 and "Pluie • " .. left .. " s"
+				or "Groupe • " .. (workspace:GetAttribute("GroupGauge") or 0) .. "/100"
+			task.wait(0.5)
+		end
+	end)
 	local collection = box(screen, "TextButton", offset(6, 44), offset(112, 38), blue, "Collection")
 	local upgrades =
 		box(screen, "TextButton", offset(6, 87), offset(112, 38), blue, text.panel_upgrade_title[1])
@@ -192,6 +218,33 @@ function Hud.start(remotes)
 		luck = text.panel_upgrade_luck[1],
 		slots = text.panel_upgrade_pedestals[1],
 	}
+	local powerButton, gearButton
+	local function previews()
+		if menu ~= "upgrades" then
+			return
+		end
+		local power, force = state.power, state.force
+		if powerButton then
+			powerButton.Text = string.format(
+				"%d $ • +%.0f m",
+				Upgrades.power.cost(power),
+				10 * (Flight.apogee(power + 1, 1, force) - Flight.apogee(power, 1, force))
+			)
+		end
+		if gearButton and Gear[state.gear + 1] then
+			local current, better = Gear[state.gear], Gear[state.gear + 1]
+			local function afterTen(gear)
+				return 10 * Flight.apogee(power, 1, force + 10 * gear.gain * Economy.tap(state))
+			end
+			gearButton.Text = string.format(
+				"%s ×%d • %d $\n+%.1f m en 10 flexions au sol",
+				better.name,
+				better.gain,
+				better.cost,
+				afterTen(better) - afterTen(current)
+			)
+		end
+	end
 	local function draw()
 		if not menu or not state then
 			return
@@ -240,10 +293,21 @@ function Hud.start(remotes)
 		for _, id in ipairs(ids) do
 			key ..= "/" .. id .. state.inv[id] .. tostring(placed[id])
 		end
+		for id, kind in state.pets do
+			key ..= id .. kind
+		end
+		for layer, n in state.dust do
+			key ..= "/" .. layer .. ":" .. n
+		end
+		for slot, id in state.placed do
+			key ..= slot .. id
+		end
+		key ..= "/" .. Economy.percent(state)
 		if key == lastKey then
 			return
 		end
 		lastKey = key
+		powerButton, gearButton = nil, nil
 		for _, child in ipairs(list:GetChildren()) do
 			if child:IsA("GuiObject") then
 				child:Destroy()
@@ -255,6 +319,31 @@ function Hud.start(remotes)
 		if menu == "book" or menu == "rewards" then
 			journal(menu, state, row, box, remotes)
 		elseif menu == "collection" then
+			local count = 0
+			local bonuses = { force = "+10 % Force/tap", income = "+10 % revenu", magnet = "+2 rayon" }
+			for id, kind in state.pets do
+				count += 1
+				local remove = box(
+					row(),
+					"TextButton",
+					scale(0, 0),
+					scale(1, 1),
+					blue,
+					Items.ById[id].name .. " • " .. bonuses[kind] .. " • Retirer"
+				)
+				remove.Activated:Connect(function()
+					remotes.Pet:FireServer("off:" .. id)
+				end)
+			end
+			local room = count < Economy.capacity(state)
+			box(
+				row(),
+				"TextLabel",
+				scale(0, 0),
+				scale(1, 1),
+				ink,
+				"Orbite " .. count .. "/" .. Economy.capacity(state) .. " • 2e compagnon à 50 % du Carnet"
+			)
 			if #ids == 0 then
 				box(row(), "TextLabel", scale(0, 0), scale(1, 1), slate, text.panel_collection_empty[1])
 			end
@@ -277,9 +366,34 @@ function Hud.start(remotes)
 				)
 				name.TextColor3 = Rarities[item.rarity].color
 				local place = box(line, "TextButton", scale(0.54, 0.08), scale(0.21, 0.84), blue, "Poser")
+				local slot, rate = Economy.weakest(state)
+				local delta = Economy.rate(id, state) - rate
+				if slot then
+					place.Text = delta > 0 and string.format("Remplacer #%d\n+%.1f $/s", slot, delta)
+						or "Plein"
+				end
 				place.Activated:Connect(function()
-					remotes.Place:FireServer(id)
+					if slot and delta <= 0 then
+						return
+					end
+					remotes[slot and "Replace" or "Place"]:FireServer(id)
 				end)
+				if room and not state.pets[id] then
+					local choices = row()
+					for i, kind in { "force", "magnet", "income" } do
+						local button = box(
+							choices,
+							"TextButton",
+							scale((i - 1) / 3, 0),
+							scale(0.325, 0.92),
+							blue,
+							"Orbite\n" .. bonuses[kind]
+						)
+						button.Activated:Connect(function()
+							remotes.Pet:FireServer(kind .. ":" .. id)
+						end)
+					end
+				end
 				if state.inv[id] > 1 or placed[id] then
 					local sell = box(
 						line,
@@ -308,14 +422,8 @@ function Hud.start(remotes)
 				equipment.name .. " ×" .. equipment.gain
 			)
 			if nextGear then
-				local buyGear = box(
-					lineGear,
-					"TextButton",
-					scale(0.45, 0),
-					scale(0.55, 1),
-					blue,
-					nextGear.name .. " ×" .. nextGear.gain .. "\n" .. nextGear.cost .. " $"
-				)
+				local buyGear = box(lineGear, "TextButton", scale(0.45, 0), scale(0.55, 1), blue, "")
+				gearButton = buyGear
 				buyGear.Activated:Connect(function()
 					remotes.Gear:FireServer()
 				end)
@@ -354,8 +462,11 @@ function Hud.start(remotes)
 					scale(0.57, 0.08),
 					scale(0.42, 0.84),
 					full and ink or blue,
-					full and text.panel_upgrade_max[1] or (data.cost(level) .. " $")
+					full and text.panel_upgrade_max[1] or data.cost(level) .. " $"
 				)
+				if kind == "power" and not full then
+					powerButton = buy
+				end
 				if not full then
 					buy.Activated:Connect(function()
 						remotes.Upgrade:FireServer(kind)
@@ -363,6 +474,7 @@ function Hud.start(remotes)
 				end
 			end
 		end
+		previews()
 	end
 	local function open(which)
 		if held or flying then
@@ -404,6 +516,43 @@ function Hud.start(remotes)
 			api.altitude(0)
 		end
 	end
+	function api.training(force, reps)
+		if not state then
+			return
+		end
+		state.force, state.reps = force, reps
+		previews()
+		if state.launches == 0 then
+			hint.Text = text.tutorial_tap_hold[1]
+		elseif reps < 3 then
+			hint.Text = "Maintiens • Flexions " .. reps .. "/3 → +25 Force"
+		elseif not next(state.placed) and next(state.inv) then
+			hint.Text = text.tutorial_place_on_pedestal[1]
+		else
+			local target
+			for _, layer in Layers do
+				if layer.startY > state.best then
+					target = layer
+					break
+				end
+			end
+			if not target then
+				hint.Text = "Bats ton record • " .. math.floor(state.best * 10) .. " m"
+			elseif Flight.apogee(state.power, 1, force) >= target.startY then
+				hint.Text = "Vise l’or • " .. target.name .. " à " .. target.startY * 10 .. " m"
+			elseif state.power < Upgrades.power.max then
+				local cost = Upgrades.power.cost(state.power)
+				hint.Text = if state.cash >= cost
+					then "Achète Puissance " .. (state.power + 1)
+					else "Encore "
+						.. math.ceil(cost - state.cash)
+						.. " $ pour Puissance "
+						.. (state.power + 1)
+			else
+				hint.Text = "Entraîne-toi pour " .. target.name
+			end
+		end
+	end
 	remotes.State.OnClientEvent:Connect(function(profile, origin)
 		training(profile, origin)
 		if not state and profile.offline and profile.offline > 0 then
@@ -424,18 +573,12 @@ function Hud.start(remotes)
 		end
 		state = profile
 		rewards.Text = if state.day < state.questDay then "Cadeau • Objectifs" else "Objectifs"
-		cash.Text = math.floor(state.cash) .. " $"
-		if state.launches == 0 then
-			hint.Text = text.tutorial_tap_hold[1]
-		elseif not next(state.placed) then
-			hint.Text = text.tutorial_place_on_pedestal[1]
-		elseif state.power == 1 then
-			hint.Text = if state.cash >= 30
-				then text.tutorial_upgrade_available[1]
-				else text.tutorial_money_starts[1]
-		else
-			hint.Text = "Record • " .. math.floor(state.best * 10) .. " m"
+		local income = 0
+		for _, id in state.placed do
+			income += Economy.rate(id, state)
 		end
+		cash.Text = string.format("%d $\n+%.1f $/s", math.floor(state.cash), income)
+		api.training(state.force, state.reps)
 		draw()
 	end)
 	remotes.Reward.OnClientEvent:Connect(function(kind)

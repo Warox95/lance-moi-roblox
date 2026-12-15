@@ -94,7 +94,7 @@ function Progress.claim(events, player, p, action)
 					best = i
 				end
 			end
-			Drops.show(events, player, Drops.grant(p, Loot.roll(best, p.luck, Random.new())), "Daily")
+			Drops.show(events, player, Drops.grant(p, Loot.roll(best, values.luck(p), Random.new())), "Daily")
 		end
 		events.Toast:FireClient(player, "Jour " .. p.streak .. " • +" .. rewards.daily[p.streak] .. " $")
 	elseif action == "jump" then

@@ -27,6 +27,15 @@ end
 local names = { "LA LUNE", "LA PLANÈTE ROUGE", "LES ANNEAUX", "LA NÉBULEUSE" }
 local function planets()
 	local bodies = {}
+	local arrow = Instance.new("TextLabel")
+	arrow.Size = UDim2.fromOffset(36, 36)
+	arrow.AnchorPoint = Vector2.one / 2
+	arrow.Text = "➤"
+	arrow.TextScaled = true
+	arrow.TextColor3 = Color3.fromHex("FFCF48")
+	arrow.BackgroundTransparency = 1
+	arrow.Visible = false
+	arrow.Parent = player.PlayerGui.LanceMoi
 	for i, hex in { "E4ECFA", "FF7149", "EEC273", "BA79FF" } do
 		local body = ball(workspace, names[i], Vector3.one, Color3.fromHex(hex))
 		body.Material = Enum.Material.SmoothPlastic
@@ -47,6 +56,7 @@ local function planets()
 		local cam = workspace.CurrentCamera
 		local half = math.tan(math.rad(cam.FieldOfView / 2)) * 350
 		local width = half * math.min(1.65, cam.ViewportSize.X / math.max(1, cam.ViewportSize.Y))
+		arrow.Visible = false
 		for i, obj in bodies do
 			local layer = Layers[i + 4]
 			local ratio = height / layer.startY
@@ -70,6 +80,26 @@ local function planets()
 					-350
 				)
 			obj.body.CFrame = frame
+			if height < layer.startY and (i == 1 or height >= Layers[i + 3].startY) then
+				local point, visible = cam:WorldToViewportPoint(frame.Position)
+				if not visible then
+					local center = cam.ViewportSize / 2
+					local d = Vector2.new(point.X, point.Y) - center
+					if point.Z < 0 then
+						d = -d
+					end
+					local edge = center
+						+ d
+							/ math.max(
+								math.abs(d.X) / math.max(1, center.X - 26),
+								math.abs(d.Y) / math.max(1, center.Y - 40),
+								0.001
+							)
+					arrow.Position = UDim2.fromScale(edge.X / cam.ViewportSize.X, edge.Y / cam.ViewportSize.Y)
+					arrow.Rotation = math.deg(math.atan2(d.Y, d.X))
+					arrow.Visible = true
+				end
+			end
 			obj.body.Size = Vector3.one * size
 			for j, dot in obj.detail do
 				local a = j * 2 * math.pi / #obj.detail
@@ -121,6 +151,59 @@ local function skyController()
 end
 
 function Controller.start(remotes, hud)
+	local items = require(shared.Config.Items).ById
+	local function watch(owner)
+		local bodies = {}
+		local function refresh()
+			for _, body in bodies do
+				body:Destroy()
+			end
+			table.clear(bodies)
+			for id in (owner:GetAttribute("Orbit") or ""):gmatch("[^,]+") do
+				local item = items[id]
+				local body = ball(workspace, item.name, Vector3.one * 1.35, item.color)
+				local tag = Instance.new("BillboardGui")
+				tag.Size = UDim2.fromOffset(115, 22)
+				tag.StudsOffset = Vector3.yAxis * 1.35
+				tag.MaxDistance = 50
+				tag.Parent = body
+				local label = Instance.new("TextLabel")
+				label.Size = UDim2.fromScale(1, 1)
+				label.BackgroundTransparency = 1
+				label.TextColor3 = item.color
+				label.TextStrokeTransparency = 0.25
+				label.Text = item.name
+				label.Parent = tag
+				table.insert(bodies, body)
+			end
+		end
+		owner:GetAttributeChangedSignal("Orbit"):Connect(refresh)
+		refresh()
+		local connection
+		connection = RunService.RenderStepped:Connect(function()
+			if not owner.Parent then
+				connection:Disconnect()
+				for _, body in bodies do
+					body:Destroy()
+				end
+				return
+			end
+			local root = owner.Character and owner.Character:FindFirstChild("HumanoidRootPart")
+			for i, body in bodies do
+				local a = os.clock() * 2 + i * math.pi
+				body.Transparency = root and 0 or 1
+				body.BillboardGui.Enabled = root ~= nil
+				if root then
+					body.Position = root.Position
+						+ Vector3.new(3 * math.cos(a), 1 + 0.4 * math.sin(2 * a), 3 * math.sin(a))
+				end
+			end
+		end)
+	end
+	Players.PlayerAdded:Connect(watch)
+	for _, owner in Players:GetPlayers() do
+		watch(owner)
+	end
 	local updateSky = skyController()
 	local stop
 	player.CharacterRemoving:Connect(function()
@@ -163,7 +246,9 @@ function Controller.start(remotes, hud)
 		local oldFov = camera.FieldOfView
 		fx.sound("whoosh")
 		hud.flight(true)
-		if plan.first then
+		if plan.bonus > 0 then
+			hud.toast("LANCER GROUPÉ ! +" .. plan.bonus .. "%")
+		elseif plan.first then
 			hud.toast(require(shared.Config.Text).tutorial_move_side[1])
 		end
 		if plan.quality == 1 then

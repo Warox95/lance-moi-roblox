@@ -16,6 +16,12 @@ function Economy.push(player, redraw)
 	if redraw then
 		Plots.refresh(player, p)
 	end
+	local pets = {}
+	for id in p.pets do
+		table.insert(pets, id)
+	end
+	table.sort(pets)
+	player:SetAttribute("Orbit", table.concat(pets, ","))
 	local stats = player.leaderstats
 	stats.Argent.Value = math.floor(p.cash)
 	stats.Record.Value = math.floor(p.best * 10)
@@ -63,6 +69,59 @@ end
 function Economy.start(events, listen)
 	remotes = events
 	listen("Unplace", "number", Economy.unplace)
+	listen("Choose", "string", function(player, id)
+		local p = Data.get(player)
+		if not items.ById[id] or p.seen[id] then
+			return
+		end
+		local key = tostring(items.ById[id].layer)
+		if (p.dust[key] or 0) < 10 then
+			return
+		end
+		p.dust[key] -= 10
+		local drops = require(script.Parent.Drops)
+		drops.show(events, player, drops.grant(p, id), "Choix")
+		Economy.push(player, true)
+	end)
+	listen("Pet", "string", function(player, action)
+		local p = Data.get(player)
+		local kind, id = action:match("^(%a+):(.+)$")
+		if not id or not items.ById[id] then
+			return
+		end
+		if kind == "off" and p.pets[id] then
+			p.pets[id] = nil
+			p.inv[id] = (p.inv[id] or 0) + 1
+		elseif (kind == "force" or kind == "magnet" or kind == "income") and p.inv[id] and not p.pets[id] then
+			local n = 0
+			for _ in p.pets do
+				n += 1
+			end
+			if n >= values.capacity(p) then
+				return
+			end
+			take(p, id)
+			p.pets[id] = kind
+		else
+			return
+		end
+		Economy.push(player, true)
+	end)
+	listen("Replace", "string", function(player, id)
+		local p = Data.get(player)
+		if not p.inv[id] then
+			return
+		end
+		local slot, rate = values.weakest(p)
+		if not slot or values.rate(id, p) <= rate then
+			return
+		end
+		local old = p.placed[slot]
+		take(p, id)
+		p.inv[old] = (p.inv[old] or 0) + 1
+		p.placed[slot] = id
+		Economy.push(player, true)
+	end)
 	listen("Place", "string", function(player, id)
 		local p = Data.get(player)
 		if not p or not items.ById[id] or (p.inv[id] or 0) < 1 then

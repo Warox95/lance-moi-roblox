@@ -24,7 +24,10 @@ local function retry(action)
 end
 local function fresh()
 	return {
-		v = 2,
+		v = 3,
+		reps = 0,
+		dust = {},
+		pets = {},
 		day = 0,
 		streak = 0,
 		lastSeen = 0,
@@ -59,7 +62,7 @@ end
 local function validProfile(p)
 	if
 		type(p) ~= "table"
-		or (p.v ~= 1 and p.v ~= 2)
+		or (p.v ~= 1 and p.v ~= 2 and p.v ~= 3)
 		or type(p.inv) ~= "table"
 		or type(p.seen) ~= "table"
 		or type(p.placed) ~= "table"
@@ -77,7 +80,7 @@ local function validProfile(p)
 	if p.revision ~= nil and (not validNumber(p.revision) or p.revision % 1 ~= 0 or p.revision >= 2 ^ 53) then
 		return false
 	end
-	if p.v == 2 then
+	if p.v >= 2 then
 		for _, k in { "force", "gear", "jumps", "day", "streak", "lastSeen", "questDay" } do
 			if not validNumber(p[k]) or (k ~= "force" and p[k] % 1 ~= 0) then
 				return false
@@ -97,6 +100,36 @@ local function validProfile(p)
 			if not validNumber(p.quests[i]) then
 				return false
 			end
+		end
+	end
+	if p.v == 3 then
+		if
+			not validNumber(p.reps)
+			or p.reps % 1 ~= 0
+			or p.reps > 3
+			or type(p.dust) ~= "table"
+			or type(p.pets) ~= "table"
+		then
+			return false
+		end
+		for key, n in p.dust do
+			if not require(config.Layers)[tonumber(key)] or not validNumber(n) or n % 1 ~= 0 then
+				return false
+			end
+		end
+		local count = 0
+		for id, kind in p.pets do
+			if
+				not items[id]
+				or not p.seen[id]
+				or (kind ~= "force" and kind ~= "income" and kind ~= "magnet")
+			then
+				return false
+			end
+			count += 1
+		end
+		if count > require(config.Parent.Economy).capacity(p) then
+			return false
 		end
 	end
 	local defaults = fresh()
@@ -138,14 +171,17 @@ function Data.load(player)
 		return nil
 	end
 	local profile = if ok and raw then raw else fresh()
-	if profile.v == 1 then
+	if profile.v < 3 then
 		for k, v in fresh() do
 			if profile[k] == nil then
 				profile[k] = v
 			end
 		end
-		profile.v = 2
-		profile.moon = profile.best >= require(config.Layers)[5].startY
+		if profile.v == 1 then
+			profile.moon = profile.best >= require(config.Layers)[5].startY
+		end
+		profile.reps = profile.launches > 1 and 3 or 0
+		profile.v = 3
 	end
 	local revision = profile.revision or 0
 	profile.revision = nil
@@ -167,7 +203,7 @@ local function save(s)
 	s.busy = true
 	local snapshot = table.clone(s.profile)
 	snapshot.lastSeen = os.time()
-	for _, k in { "quests", "steps", "codes" } do
+	for _, k in { "quests", "steps", "codes", "dust", "pets" } do
 		snapshot[k] = table.clone(snapshot[k])
 	end
 	snapshot.inv = table.clone(snapshot.inv)

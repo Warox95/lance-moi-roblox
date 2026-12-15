@@ -15,14 +15,23 @@ return function(menu, p, row, box, events)
 		return box(row(), "TextLabel", scale(0, 0), scale(1, 1), ink, text)
 	end
 	if menu == "book" then
+		label(
+			"Carnet "
+				.. values.percent(p)
+				.. "% • Chance +"
+				.. (values.luck(p) - p.luck)
+				.. "\n+1 à 25 / 50 / 75 / 100 % • 2 orbites à 50 %"
+		)
 		for index, pool in items.ByLayer do
+			local dust = p.dust[tostring(index)] or 0
 			local complete = values.complete(index, p.seen)
 			local header =
 				label(layers[index].name .. (complete and " • +10 % actif" or " • Complète pour +10 %"))
 			header.TextColor3 = mint
+			header.Text ..= " • Poussière " .. dust .. "/10"
 			local total = 0
 			for _, item in pool do
-				total += loot.weight(rarity[item.rarity], p.luck)
+				total += loot.weight(rarity[item.rarity], values.luck(p))
 			end
 			local line
 			for j, item in pool do
@@ -31,17 +40,24 @@ return function(menu, p, row, box, events)
 					line = row()
 				end
 				local spec = rarity[item.rarity]
-				local chance = 100 * loot.weight(spec, p.luck) / total
+				local chance = 100 * loot.weight(spec, values.luck(p)) / total
 				local found = p.seen[item.id]
+				local choice = not found and dust >= 10
 				local cell = box(
 					line,
-					"TextLabel",
+					choice and "TextButton" or "TextLabel",
 					scale(column / 3, 0),
 					scale(0.325, 1),
 					ink,
-					(found and item.name or "♟  ???") .. string.format("\n%.2f %%", chance)
+					(choice and "Choisir • " .. item.name or found and item.name or "♟  ???")
+						.. string.format("\n%.2f %%", chance)
 				)
-				cell.TextColor3 = found and spec.color or Color3.fromHex("8596B0")
+				if choice then
+					cell.Activated:Connect(function()
+						events.Choose:FireServer(item.id)
+					end)
+				end
+				cell.TextColor3 = (choice or found) and spec.color or Color3.fromHex("8596B0")
 			end
 		end
 		return
@@ -84,12 +100,23 @@ return function(menu, p, row, box, events)
 		input.Text = ""
 	end)
 	label(
-		"Sauts quantiques • "
-			.. p.jumps
-			.. " • +"
-			.. 25 * p.jumps
-			.. "% de revenus et de force par tap\nRetour à zéro pour argent, Puissance, Aimant et Chance"
+		string.format(
+			"Saut %d → %d • Force/tap et revenus +%d %% → +%d %%",
+			p.jumps,
+			p.jumps + 1,
+			25 * p.jumps,
+			25 * (p.jumps + 1)
+		)
 	)
+	label(
+		string.format(
+			"Argent → 0 $ • Puissance %d → 1 • Aimant %d → 0 • Chance achetée %d → 0",
+			p.power,
+			p.magnet,
+			p.luck
+		)
+	)
+	label("Conservés • Force, équipement, Carnet, poussière, compagnons, inventaire et socles")
 	local jump = box(
 		row(),
 		"TextButton",
