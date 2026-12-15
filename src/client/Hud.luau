@@ -43,13 +43,15 @@ function Hud.start(remotes)
 	local state, held, menu
 	local flying = false
 	-- Compteurs en haut au centre (loin de la liste des joueurs en haut à droite).
-	local cash = center(box(screen, "TextLabel", UDim2.new(0.5, -74, 0, 26), offset(140, 42), ink, "…"))
-	cash.TextColor3 = gold
-	local altitude =
-		center(box(screen, "TextLabel", UDim2.new(0.5, 74, 0, 26), offset(140, 42), ink, "⚡ 0"))
-	altitude.TextColor3 = mint
-	local gaugeText = center(box(screen, "TextLabel", UDim2.new(0.5, -74, 0, 64), offset(140, 26), slate, ""))
-	local nextLayer = center(box(screen, "TextLabel", UDim2.new(0.5, 74, 0, 64), offset(140, 26), slate, ""))
+	local cash = Ui.counter(screen, UDim2.new(0.5, -88, 0, 28), "💰", gold)
+	local altitude = Ui.counter(screen, UDim2.new(0.5, 88, 0, 28), "⚡", mint)
+	local function chip(x, y)
+		local label = center(box(screen, "TextLabel", UDim2.new(0.5, x, 0, y), offset(150, 26), slate, ""))
+		label.UICorner.CornerRadius = UDim.new(0.5, 0)
+		return label
+	end
+	local income, nextLayer, gaugeText = chip(-88, 68), chip(88, 68), chip(0, 98)
+	income.TextColor3 = gold
 	task.spawn(function()
 		while screen.Parent do
 			local left = math.ceil((workspace:GetAttribute("RainUntil") or 0) - workspace:GetServerTimeNow())
@@ -113,18 +115,18 @@ function Hud.start(remotes)
 		end
 		groundPower = value
 		if not flying then
-			altitude.Text = "⚡ " .. value
+			altitude.Text = Ui.short(value)
 		end
 	end
 	function api.altitude(y)
-		altitude.Text = "⚡ " .. (if flying or y > 0 then math.floor(y * 10) else groundPower)
+		altitude.Text = Ui.short(if flying or y > 0 then y * 10 else groundPower)
 		local i = 1
 		while Layers[i + 1] and Layers[i + 1].startY <= y do
 			i += 1
 		end
 		local following = Layers[i + 1]
 		nextLayer.Text = following
-				and (following.name .. " +" .. math.ceil((following.startY - y) * 10) .. " ⚡")
+				and (following.name .. " +" .. Ui.short(math.ceil((following.startY - y) * 10)) .. " ⚡")
 			or Layers[i].name
 		marker.Position = scale(0.5, 1 - fraction(y))
 	end
@@ -146,15 +148,12 @@ function Hud.start(remotes)
 	launch.TextColor3 = ink
 	local training = require(script.Parent:WaitForChild("Training"))(screen, controls, remotes, api)
 	local guide
-	local panel = center(box(screen, "Frame", scale(0.5, 0.52), scale(0.94, 0.88), ink))
+	local panel, title, close = Ui.window(screen, scale(0.5, 0.52), scale(0.94, 0.88), "")
 	panel.ZIndex = 4
-	panel.Visible = false
 	local bounds = Instance.new("UISizeConstraint")
 	bounds.MaxSize = Vector2.new(490, 510)
 	bounds.Parent = panel
-	local title = box(panel, "TextLabel", offset(8, 5), UDim2.new(1, -60, 0, 39), ink, "")
-	local close = box(panel, "TextButton", UDim2.new(1, -47, 0, 5), offset(40, 39), Ui.red, "X")
-	local list = box(panel, "ScrollingFrame", offset(8, 50), UDim2.new(1, -16, 1, -60), ink)
+	local list = box(panel, "ScrollingFrame", offset(8, 56), UDim2.new(1, -16, 1, -64), ink)
 	list.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	list.CanvasSize = scale(0, 0)
 	list.ScrollBarThickness = 4
@@ -163,9 +162,9 @@ function Hud.start(remotes)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = list
 	local toast =
-		center(box(screen, "TextLabel", UDim2.new(0.5, 0, 0, 200), UDim2.new(0.5, 0, 0, 40), ink, ""))
+		center(box(screen, "TextLabel", UDim2.new(0.5, 0, 0, 222), UDim2.new(0.5, 0, 0, 40), ink, ""))
 	local banner =
-		center(box(screen, "TextLabel", UDim2.new(0.5, 0, 0, 112), UDim2.new(0.42, 0, 0, 44), ink, ""))
+		center(box(screen, "TextLabel", UDim2.new(0.5, 0, 0, 138), UDim2.new(0.42, 0, 0, 44), ink, ""))
 	banner.UITextSizeConstraint.MaxTextSize = 30
 	toast.ZIndex = 6
 	banner.ZIndex = 6
@@ -669,17 +668,18 @@ function Hud.start(remotes)
 		end
 		local gained = state and math.floor(profile.cash) - math.floor(state.cash) or 0
 		if gained > 0 then
-			Ui.popup(cash, "+" .. gained .. " $", gold)
+			Ui.popup(cash, "+" .. Ui.short(gained) .. " $", gold)
 		end
 		state = profile
 		local gift = state.day < state.questDay
 		rewards.Caption.Text = if gift then "Cadeau !" else "Objectifs"
 		rewards.BackgroundColor3 = if gift then Ui.pink else blue
-		local income = 0
+		local rate = 0
 		for _, id in state.placed do
-			income += Economy.rate(id, state)
+			rate += Economy.rate(id, state)
 		end
-		cash.Text = string.format("💰 %d $\n+%.1f $/s", math.floor(state.cash), income)
+		cash.Text = Ui.short(state.cash) .. " $"
+		income.Text = string.format("+%.1f $/s", rate)
 		api.training(state.force, state.reps)
 		draw()
 	end)

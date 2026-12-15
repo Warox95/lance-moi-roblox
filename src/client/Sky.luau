@@ -142,7 +142,7 @@ return function()
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
 	label.TextSize = 21
-	label.Font = Enum.Font.GothamBold
+	label.Font = Enum.Font.FredokaOne
 	label.TextStrokeTransparency = 0.22
 	local rim = {}
 	for k = 1, 36 do

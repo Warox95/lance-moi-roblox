@@ -49,9 +49,10 @@ return function(screen, targets)
 	local arrow = Instance.new("TextLabel")
 	arrow.Name = "Guide"
 	arrow.BackgroundTransparency = 1
-	arrow.Font = Enum.Font.FredokaOne
+	local Ui = require(script.Parent.Ui)
+	arrow.Font = Ui.font
 	arrow.TextScaled = true
-	arrow.TextColor3 = Color3.fromRGB(255, 208, 78)
+	arrow.TextColor3 = Ui.gold
 	arrow.TextStrokeTransparency = 0
 	arrow.Size = UDim2.fromOffset(46, 46)
 	arrow.AnchorPoint = Vector2.new(0.5, 0.5)

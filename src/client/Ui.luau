@@ -158,6 +158,49 @@ function Ui.column(screen)
 	return column
 end
 
+-- Nombres courts façon simulateur : 1 234 → 1.2K, 5 600 000 → 5.6M.
+function Ui.short(n)
+	n = math.floor(n)
+	for _, unit in { { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K" } } do
+		if math.abs(n) >= unit[1] then
+			return (string.format("%.1f", n / unit[1]):gsub("%.0$", "")) .. unit[2]
+		end
+	end
+	return tostring(n)
+end
+
+-- Compteur du haut : pastille sombre + rond coloré avec icône ; renvoie l'étiquette du nombre.
+function Ui.counter(parent, pos, icon, color)
+	local pill = Ui.center(Ui.box(parent, "Frame", pos, UDim2.fromOffset(150, 44), Ui.ink))
+	pill.UICorner.CornerRadius = UDim.new(0.5, 0)
+	local badge =
+		Ui.center(Ui.box(pill, "TextLabel", UDim2.new(0, 4, 0.5, 0), UDim2.fromOffset(52, 52), color, icon))
+	badge.UICorner.CornerRadius = UDim.new(0.5, 0)
+	badge.UITextSizeConstraint.MaxTextSize = 30
+	badge.ZIndex = 2
+	local value = Ui.box(pill, "TextLabel", UDim2.fromOffset(32, 0), UDim2.new(1, -38, 1, 0), Ui.ink, "…")
+	value.BackgroundTransparency = 1
+	value.TextColor3 = color
+	value.UITextSizeConstraint.MaxTextSize = 30
+	return value
+end
+
+-- Fenêtre centrée (panneaux, boutique) : titre doré + bouton rouge pour fermer.
+function Ui.window(parent, pos, size, caption)
+	local frame = Ui.center(Ui.box(parent, "Frame", pos, size, Ui.ink))
+	frame.Visible = false
+	frame.UICorner.CornerRadius = UDim.new(0, 18)
+	frame.UIStroke.Thickness = 4
+	local title =
+		Ui.box(frame, "TextLabel", UDim2.fromOffset(10, 6), UDim2.new(1, -66, 0, 42), Ui.slate, caption)
+	title.TextColor3 = Ui.gold
+	title.UITextSizeConstraint.MaxTextSize = 28
+	local close = Ui.box(frame, "TextButton", UDim2.new(1, -50, 0, 6), UDim2.fromOffset(42, 42), Ui.red, "X")
+	close.UICorner.CornerRadius = UDim.new(0.5, 0)
+	close.UITextSizeConstraint.MaxTextSize = 28
+	return frame, title, close
+end
+
 function Ui.menuButton(column, order, color, icon, caption)
 	local button = Ui.box(column, "TextButton", UDim2.new(), UDim2.fromOffset(60, 60), color, icon)
 	button.LayoutOrder = order

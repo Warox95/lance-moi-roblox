@@ -46,7 +46,7 @@ return function(screen, events)
 	local card = center(box(screen, "TextLabel", scale(0.5, 0.86), UDim2.new(0.5, 0, 0, 56), ink, ""))
 	card.Visible = false
 	local news =
-		center(box(screen, "TextLabel", UDim2.new(0.5, 0, 0, 156), UDim2.new(0.6, 0, 0, 34), ink, ""))
+		center(box(screen, "TextLabel", UDim2.new(0.5, 0, 0, 182), UDim2.new(0.6, 0, 0, 34), ink, ""))
 	news.ZIndex = 30
 	news.Visible = false
 	local rainbow = Instance.new("UIGradient")

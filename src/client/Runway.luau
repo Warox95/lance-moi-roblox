@@ -79,7 +79,7 @@ local function spawnObject(folder, o, plan)
 		label.BackgroundTransparency = 1
 		label.TextColor3 = color
 		label.TextStrokeTransparency = 0.1
-		label.Font = Enum.Font.GothamBlack
+		label.Font = Enum.Font.FredokaOne
 		label.TextSize = 16
 		local layer = Course.layer(Flight.altitudeAt(plan, o.t))
 		local index = math.min(4, layer)

@@ -126,7 +126,7 @@ function Controller.start(remotes, hud)
 		local text = Instance.new("TextLabel")
 		text.Size = UDim2.fromScale(1, 1)
 		text.BackgroundTransparency = 1
-		text.Font = Enum.Font.GothamBlack
+		text.Font = Enum.Font.FredokaOne
 		text.TextSize = 20
 		text.TextColor3 = layer.accent
 		text.TextStrokeTransparency = 0.2

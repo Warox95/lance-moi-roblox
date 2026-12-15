@@ -13,17 +13,11 @@ gui.Parent = playerGui
 
 local column = playerGui:WaitForChild("LanceMoi"):WaitForChild("Menu")
 local open = Ui.menuButton(column, 0, Ui.pink, "🛒", "Boutique")
-local panel = Ui.center(
-	Ui.box(gui, "Frame", UDim2.fromScale(0.5, 0.52), UDim2.fromOffset(340, 64 + #Passes * 96), Ui.ink)
-)
-panel.Visible = false
-local title =
-	Ui.box(panel, "TextLabel", UDim2.fromOffset(10, 8), UDim2.new(1, -66, 0, 42), Ui.ink, "🛒 Boutique")
-title.TextColor3 = Ui.gold
+local panel, _, close =
+	Ui.window(gui, UDim2.fromScale(0.5, 0.52), UDim2.fromOffset(340, 64 + #Passes * 96), "🛒 Boutique")
 open.Activated:Connect(function()
 	panel.Visible = not panel.Visible
 end)
-local close = Ui.box(panel, "TextButton", UDim2.new(1, -50, 0, 8), UDim2.fromOffset(42, 42), Ui.red, "X")
 close.Activated:Connect(function()
 	panel.Visible = false
 end)
