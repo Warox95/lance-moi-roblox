@@ -32,6 +32,7 @@ local function fresh()
 		streak = 0,
 		lastSeen = 0,
 		codes = {},
+		book = {},
 		steps = {},
 		questDay = 0,
 		quests = { 0, 0, 0 },
@@ -132,6 +133,16 @@ local function validProfile(p)
 			return false
 		end
 	end
+	if p.book ~= nil then
+		if type(p.book) ~= "table" then
+			return false
+		end
+		for key, claimed in p.book do
+			if claimed ~= true or not ({ ["25"] = 1, ["50"] = 1, ["75"] = 1, ["100"] = 1 })[key] then
+				return false
+			end
+		end
+	end
 	local defaults = fresh()
 	for kind, spec in upgrades do
 		local n = p[kind]
@@ -183,6 +194,7 @@ function Data.load(player)
 		profile.reps = profile.launches > 1 and 3 or 0
 		profile.v = 3
 	end
+	profile.book = profile.book or {} -- profils v3 sauvegardés avant le Carnet à paliers
 	local revision = profile.revision or 0
 	profile.revision = nil
 	local placed = {}
@@ -203,7 +215,7 @@ local function save(s)
 	s.busy = true
 	local snapshot = table.clone(s.profile)
 	snapshot.lastSeen = os.time()
-	for _, k in { "quests", "steps", "codes", "dust", "pets" } do
+	for _, k in { "quests", "steps", "codes", "dust", "pets", "book" } do
 		snapshot[k] = table.clone(snapshot[k])
 	end
 	snapshot.inv = table.clone(snapshot.inv)

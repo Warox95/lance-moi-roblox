@@ -5,60 +5,168 @@ local rarity = require(config.Rarities)
 local layers = require(config.Layers)
 local rewards = require(config.Rewards)
 local values = require(shared.Economy)
-local loot = require(shared.Loot)
+local Creatures = require(shared.Creatures)
+local TweenService = game:GetService("TweenService")
 local scale = UDim2.fromScale
 local Ui = require(script.Parent.Ui)
 local ink, blue, mint = Ui.ink, Ui.green, Ui.mint
+local page = 1 -- page du Carnet, gardée d'une ouverture à l'autre
+
+-- Créature en 3D dans une vignette ; pas encore trouvée = silhouette noire.
+local function portrait(parent, item, seen)
+	local view = Instance.new("ViewportFrame")
+	view.BackgroundTransparency = 1
+	view.Size = scale(1, 0.72)
+	view.Ambient = Color3.fromRGB(190, 190, 190)
+	view.LightDirection = Vector3.new(-0.5, -1, 1)
+	view.ImageColor3 = seen and Color3.new(1, 1, 1) or Color3.new(0, 0, 0)
+	local model = Creatures.build(item, CFrame.identity)
+	local center, size = model:GetBoundingBox()
+	model.Parent = view
+	local camera = Instance.new("Camera")
+	camera.FieldOfView = 40
+	-- Les créatures regardent vers -Z.
+	camera.CFrame = CFrame.lookAt(
+		center.Position + Vector3.new(0, size.Y * 0.15, -size.Magnitude * 1.25),
+		center.Position
+	)
+	camera.Parent = view
+	view.CurrentCamera = camera
+	view.Parent = parent
+end
+
 return function(menu, p, row, box, events)
 	local function label(text)
 		return box(row(), "TextLabel", scale(0, 0), scale(1, 1), ink, text)
 	end
 	if menu == "book" then
-		label(
-			"Carnet "
-				.. values.percent(p)
-				.. "% • Chance +"
-				.. (values.luck(p) - p.luck)
-				.. "\n+1 à 25 / 50 / 75 / 100 % • 2 orbites à 50 %"
+		-- Total : barre violette qui se remplit.
+		local percent = values.percent(p)
+		local top = row()
+		local fill = box(top, "Frame", scale(0, 0), scale(percent / 100, 1), Ui.purple)
+		fill.Visible = percent > 0
+		local total = box(
+			top,
+			"TextLabel",
+			scale(0, 0),
+			scale(1, 1),
+			ink,
+			"📖 Total " .. percent .. " % • Chance +" .. (values.luck(p) - p.luck)
 		)
-		for index, pool in items.ByLayer do
-			local dust = p.dust[tostring(index)] or 0
-			local complete = values.complete(index, p.seen)
-			local header =
-				label(layers[index].name .. (complete and " • +10 % actif" or " • Complète pour +10 %"))
-			header.TextColor3 = mint
-			header.Text ..= " • Poussière " .. dust .. "/10"
-			local total = 0
-			for _, item in pool do
-				total += loot.weight(rarity[item.rarity], values.luck(p))
+		total.BackgroundTransparency = 1
+		total.ZIndex = 2
+		-- Paliers : vert qui pulse = à réclamer, gris = réclamé, sombre = pas encore atteint.
+		local tiers = row()
+		tiers.BackgroundTransparency = 1
+		for i, tier in rewards.book do
+			local claimed = p.book[tostring(tier.at)]
+			local ready = not claimed and percent >= tier.at
+			local button = box(
+				tiers,
+				ready and "TextButton" or "TextLabel",
+				scale((i - 1) / 4, 0),
+				scale(0.24, 1),
+				claimed and Ui.slate or ready and Ui.green or ink,
+				tier.at .. " %\n" .. (claimed and "✓" or "🎁 " .. Ui.short(tier.cash) .. " $")
+			)
+			button.TextColor3 = claimed and mint or ready and Color3.new(1, 1, 1) or Ui.gold
+			if ready then
+				TweenService:Create(
+					button.UIStroke,
+					TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut, -1, true),
+					{ Thickness = 7, Color = Ui.gold }
+				):Play()
+				button.Activated:Connect(function()
+					events.Reward:FireServer("book:" .. i)
+				end)
 			end
-			local line
-			for j, item in pool do
-				local column = (j - 1) % 3
-				if column == 0 then
-					line = row()
+		end
+		-- Une page par planète, flèches pour tourner.
+		local nav = row()
+		nav.BackgroundTransparency = 1
+		local back = box(nav, "TextButton", scale(0, 0), scale(0.18, 1), Ui.blue, "◀")
+		local name = box(nav, "TextLabel", scale(0.2, 0), scale(0.6, 1), ink, "")
+		local forward = box(nav, "TextButton", scale(0.82, 0), scale(0.18, 1), Ui.blue, "▶")
+		local grid = row()
+		grid.Size = UDim2.new(1, -6, 0, 290)
+		local padding = Instance.new("UIPadding")
+		for _, side in { "Left", "Right", "Top", "Bottom" } do
+			padding["Padding" .. side] = UDim.new(0, 8)
+		end
+		padding.Parent = grid
+		local layout = Instance.new("UIGridLayout")
+		layout.CellSize = scale(0.235, 0.47)
+		layout.CellPadding = scale(0.02, 0.04)
+		layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		layout.SortOrder = Enum.SortOrder.LayoutOrder
+		layout.Parent = grid
+		local footer = label("")
+		local function show()
+			for _, child in grid:GetChildren() do
+				if child:IsA("GuiObject") then
+					child:Destroy()
 				end
-				local spec = rarity[item.rarity]
-				local chance = 100 * loot.weight(spec, values.luck(p)) / total
-				local found = p.seen[item.id]
-				local choice = not found and dust >= 10
+			end
+			local pool, dust = items.ByLayer[page], p.dust[tostring(page)] or 0
+			local found = 0
+			for _, item in pool do
+				found += p.seen[item.id] and 1 or 0
+			end
+			name.Text = layers[page].name
+				.. "\n"
+				.. math.floor(100 * found / #pool)
+				.. " % • "
+				.. found
+				.. "/"
+				.. #pool
+			name.TextColor3 = layers[page].accent
+			for j, item in pool do
+				local spec, seen = rarity[item.rarity], p.seen[item.id]
+				local choice = not seen and dust >= 10
 				local cell = box(
-					line,
-					choice and "TextButton" or "TextLabel",
-					scale(column / 3, 0),
-					scale(0.325, 1),
-					ink,
-					(choice and "Choisir • " .. item.name or found and item.name or "♟  ???")
-						.. string.format("\n%.2f %%", chance)
+					grid,
+					choice and "TextButton" or "Frame",
+					scale(0, 0),
+					scale(0, 0),
+					seen and ink or Ui.slate:Lerp(Color3.new(1, 1, 1), 0.25),
+					choice and ""
 				)
+				cell.LayoutOrder = j
+				cell.UIStroke.Color = seen and spec.color or Ui.slate
+				portrait(cell, item, seen)
+				local caption = box(
+					cell,
+					"TextLabel",
+					scale(0, 0.7),
+					scale(1, 0.3),
+					ink,
+					seen and item.name or choice and "Choisir" or "???"
+				)
+				caption.BackgroundTransparency = 1
+				caption.TextColor3 = seen and spec.color or choice and Ui.gold or Color3.fromHex("8596B0")
 				if choice then
 					cell.Activated:Connect(function()
 						events.Choose:FireServer(item.id)
 					end)
 				end
-				cell.TextColor3 = (choice or found) and spec.color or Color3.fromHex("8596B0")
 			end
+			footer.Text = (
+				values.complete(page, p.seen) and "✓ Planète complète • +10 % revenus"
+				or "Planète complète = +10 % revenus"
+			)
+				.. "\nPoussière "
+				.. dust
+				.. "/10 → choisis une créature"
 		end
+		back.Activated:Connect(function()
+			page = (page - 2) % #layers + 1
+			show()
+		end)
+		forward.Activated:Connect(function()
+			page = page % #layers + 1
+			show()
+		end)
+		show()
 		return
 	end
 	local claimed = p.day == p.questDay

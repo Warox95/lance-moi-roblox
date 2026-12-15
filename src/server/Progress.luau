@@ -106,6 +106,14 @@ function Progress.claim(events, player, p, action)
 		p.power, p.magnet, p.luck = 1, 0, 0
 		Progress.money(player, p, -p.cash, "Quantum")
 		events.Reward:FireClient(player, "jump")
+	elseif action:sub(1, 5) == "book:" then
+		local tier = rewards.book[tonumber(action:sub(6))]
+		if not tier or p.book[tostring(tier.at)] or values.percent(p) < tier.at then
+			return
+		end
+		p.book[tostring(tier.at)] = true
+		Progress.money(player, p, tier.cash, "Book")
+		events.Toast:FireClient(player, "Carnet " .. tier.at .. " % • +" .. tier.cash .. " $")
 	elseif action:sub(1, 5) == "code:" then
 		local code = action:sub(6):upper()
 		if not codes[code] or p.codes[code] then

@@ -13,6 +13,7 @@ local fx = require(script.Parent.Effects)
 local journal = require(script.Parent:WaitForChild("Journal"))
 local text = require(Config.Text)
 local Gear = require(Config.Gear)
+local BookTiers = require(Config.Rewards).book
 local Ui = require(script.Parent.Ui)
 local Hud = {}
 local ink, slate, blue, mint, gold = Ui.ink, Ui.slate, Ui.blue, Ui.mint, Ui.gold
@@ -283,6 +284,9 @@ function Hud.start(remotes)
 			key ..= slot .. id
 		end
 		key ..= "/" .. Economy.percent(state)
+		for at in state.book do
+			key ..= "b" .. at
+		end
 		if key == lastKey then
 			return
 		end
@@ -684,6 +688,12 @@ function Hud.start(remotes)
 		local gift = state.day < state.questDay
 		rewards.Caption.Text = if gift then "Cadeau !" else "Objectifs"
 		rewards.BackgroundColor3 = if gift then Ui.pink else blue
+		local tier = false
+		for _, t in BookTiers do
+			tier = tier or (not state.book[tostring(t.at)] and Economy.percent(state) >= t.at)
+		end
+		book.Caption.Text = if tier then "Cadeau !" else "Carnet"
+		book.BackgroundColor3 = if tier then Ui.pink else Ui.purple
 		local rate = 0
 		for _, id in state.placed do
 			rate += Economy.rate(id, state)
