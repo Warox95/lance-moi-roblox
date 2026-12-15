@@ -8,6 +8,7 @@ local Rarities = require(Config:WaitForChild("Rarities"))
 local Upgrades = require(Config:WaitForChild("Upgrades"))
 local Economy = require(Shared:WaitForChild("Economy"))
 local Flight = require(Shared:WaitForChild("Flight"))
+local Boosts = require(Shared:WaitForChild("Boosts"))
 
 local fx = require(script.Parent.Effects)
 local journal = require(script.Parent:WaitForChild("Journal"))
@@ -53,8 +54,45 @@ function Hud.start(remotes)
 	end
 	local income, nextLayer, gaugeText = chip(-88, 68), chip(88, 68), chip(0, 98)
 	income.TextColor3 = gold
+	-- Boosts actifs (gagnés en jouant) : badge icône + multiplicateur + compte à rebours, sous les compteurs.
+	local boostRow = center(Instance.new("Frame"))
+	boostRow.BackgroundTransparency = 1
+	boostRow.Position = UDim2.new(0.5, 0, 0, 136)
+	boostRow.Size = offset(360, 36)
+	local rowLayout = Instance.new("UIListLayout")
+	rowLayout.FillDirection = Enum.FillDirection.Horizontal
+	rowLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	rowLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	rowLayout.Padding = UDim.new(0, 10)
+	rowLayout.Parent = boostRow
+	boostRow.Parent = screen
+	local badges = {}
+	for kind in Boosts.kinds do
+		local badge = box(
+			boostRow,
+			"TextLabel",
+			UDim2.new(),
+			offset(170, 36),
+			kind == "luck" and Ui.green or Ui.orange,
+			""
+		)
+		badge.UICorner.CornerRadius = UDim.new(0.5, 0)
+		badge.LayoutOrder = kind == "luck" and 1 or 2
+		badge.Visible = false
+		badges[kind] = badge
+	end
+	local function refreshBoosts()
+		for kind, badge in badges do
+			local spec = Boosts.kinds[kind]
+			local left = state and math.ceil(Boosts.left(state, kind, workspace:GetServerTimeNow())) or 0
+			badge.Visible = left > 0
+			badge.Text =
+				string.format("%s x%d %s %d:%02d", spec.icon, spec.mult, spec.name, left // 60, left % 60)
+		end
+	end
 	task.spawn(function()
 		while screen.Parent do
+			refreshBoosts()
 			local left = math.ceil((workspace:GetAttribute("RainUntil") or 0) - workspace:GetServerTimeNow())
 			if left > 0 then
 				local x = math.random(6, 94) / 100
@@ -548,7 +586,7 @@ function Hud.start(remotes)
 	end
 	function api.recap(s)
 		recap.Text = string.format(
-			"%s   •   Puissance %d  →  %s    |    Record %d\n%d pièces   +%d $   •   Combo max ×%d\n%d trouvailles   •   %d bonus\n%s",
+			"%s   •   Puissance %d  →  %s    |    Record %d\n%d pièces   +%d $   •   Combo max ×%d\n%d trouvailles   •   %d bonus   •   %d 🍀\n%s",
 			s.newRecord and "NOUVEAU RECORD" or "ATTERRISSAGE",
 			s.height * 10,
 			s.place,
@@ -558,6 +596,7 @@ function Hud.start(remotes)
 			s.best,
 			s.drops,
 			#s.bonuses,
+			s.clovers,
 			table.concat(s.bonuses, "  •  ")
 		)
 		recap.Visible = true
@@ -726,7 +765,21 @@ function Hud.start(remotes)
 		if gained > 0 then
 			Ui.popup(cash, "+" .. Ui.short(gained) .. " $", gold)
 		end
+		for kind, badge in badges do
+			local before = state and state.boosts and state.boosts[kind] or 0
+			local after = profile.boosts and profile.boosts[kind] or 0
+			if state and after > math.max(before, workspace:GetServerTimeNow()) + 1 then
+				badge.Visible = true
+				Ui.popup(
+					badge,
+					"+" .. math.floor(after - math.max(before, workspace:GetServerTimeNow())) .. " s",
+					Ui.mint
+				)
+				fx.sound("purchase")
+			end
+		end
 		state = profile
+		refreshBoosts()
 		refreshGift()
 		local tier = false
 		for _, t in BookTiers do

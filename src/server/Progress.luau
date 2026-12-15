@@ -3,7 +3,9 @@ local values = require(shared.Economy)
 local layers = require(shared.Config.Layers)
 local rewards = require(shared.Config.Rewards)
 local Drops = require(script.Parent.Drops)
-local Loot = require(shared.Loot)
+local Boosts = require(shared.Boosts)
+-- Revenus de jeu doublés par le boost « x2 Argent » (pas les récompenses fixes).
+local boosted = { Orbs = true, Fragment = true, Pedestals = true }
 local analytics = game:GetService("AnalyticsService")
 local codes = { DECOLLAGE = 300 }
 local Progress = {}
@@ -21,6 +23,9 @@ end
 function Progress.money(player, p, amount, reason)
 	if amount == 0 then
 		return
+	end
+	if amount > 0 and boosted[reason] then
+		amount *= Boosts.mult(p, "cash")
 	end
 	p.cash += amount
 	pcall(function()
@@ -56,7 +61,11 @@ function Progress.advance(events, player, p, index)
 	p.quests[index] = math.min(spec.goal, p.quests[index] + 1)
 	if p.quests[index] == spec.goal then
 		Progress.money(player, p, spec.cash, "Quest")
-		events.Toast:FireClient(player, "Mission réussie • " .. spec.name .. " • +" .. spec.cash .. " $")
+		Boosts.add(p, "cash", 1)
+		events.Toast:FireClient(
+			player,
+			"Mission réussie • " .. spec.name .. " • +" .. spec.cash .. " $ • 💰 x2 Argent 5 min !"
+		)
 		events.Effect:FireClient(player, "purchase")
 	end
 end
@@ -72,7 +81,7 @@ local function capsule(events, player, p, kind)
 			best = i
 		end
 	end
-	Drops.show(events, player, Drops.grant(p, Loot.roll(best, values.luck(p), Random.new())), kind)
+	Drops.show(events, player, Drops.roll(p, best, Random.new()), kind)
 end
 function Progress.join(player, p)
 	joined[player] = os.time()
@@ -123,7 +132,12 @@ function Progress.claim(events, player, p, action)
 		end
 		p.book[tostring(tier.at)] = true
 		Progress.money(player, p, tier.cash, "Book")
-		events.Toast:FireClient(player, "Carnet " .. tier.at .. " % • +" .. tier.cash .. " $")
+		Boosts.add(p, "cash", 1)
+		Boosts.add(p, "luck", 1)
+		events.Toast:FireClient(
+			player,
+			"Carnet " .. tier.at .. " % • +" .. tier.cash .. " $ • 💰 x2 Argent + 🍀 x2 Chance !"
+		)
 	elseif action:sub(1, 5) == "code:" then
 		local code = action:sub(6):upper()
 		if not codes[code] or p.codes[code] then

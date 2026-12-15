@@ -33,6 +33,7 @@ local function fresh()
 		lastSeen = 0,
 		codes = {},
 		book = {},
+		boosts = {},
 		steps = {},
 		questDay = 0,
 		quests = { 0, 0, 0 },
@@ -147,6 +148,16 @@ local function validProfile(p)
 			end
 		end
 	end
+	if p.boosts ~= nil then
+		if type(p.boosts) ~= "table" then
+			return false
+		end
+		for kind, ends in p.boosts do
+			if not require(config.Parent.Boosts).kinds[kind] or not validNumber(ends) then
+				return false
+			end
+		end
+	end
 	local defaults = fresh()
 	for kind, spec in upgrades do
 		local n = p[kind]
@@ -200,6 +211,7 @@ function Data.load(player)
 	end
 	profile.book = profile.book or {} -- profils v3 sauvegardés avant le Carnet à paliers
 	profile.giftDay = profile.giftDay or 0 -- profils sauvegardés avant le cadeau de présence
+	profile.boosts = profile.boosts or {} -- profils sauvegardés avant les boosts
 	local revision = profile.revision or 0
 	profile.revision = nil
 	local placed = {}
@@ -220,7 +232,7 @@ local function save(s)
 	s.busy = true
 	local snapshot = table.clone(s.profile)
 	snapshot.lastSeen = os.time()
-	for _, k in { "quests", "steps", "codes", "dust", "pets", "book" } do
+	for _, k in { "quests", "steps", "codes", "dust", "pets", "book", "boosts" } do
 		snapshot[k] = table.clone(snapshot[k])
 	end
 	snapshot.inv = table.clone(snapshot.inv)

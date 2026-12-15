@@ -9,6 +9,7 @@ local colors = {
 	hazard = "FF485C",
 	coin = "FFD539",
 	capsule = "FF68D5",
+	clover = "3DFF6E",
 }
 local function part(parent, name, size, color)
 	local p = Instance.new("Part")
@@ -100,6 +101,27 @@ local function spawnObject(folder, o, plan)
 	elseif k == "capsule" then
 		body.Shape = Enum.PartType.Ball
 		body.Size = Vector3.new(4, 4, 6)
+	elseif k == "clover" then
+		-- Gros trèfle lisible de loin : boule verte lumineuse + icône 🍀 toujours visible.
+		body.Shape = Enum.PartType.Ball
+		body.Size = Vector3.one * 5
+		body.Transparency = 0.3
+		local tag = Instance.new("BillboardGui")
+		tag.Size = UDim2.fromOffset(90, 90)
+		tag.AlwaysOnTop = true
+		tag.Parent = body
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.fromScale(1, 1)
+		label.BackgroundTransparency = 1
+		label.Font = Enum.Font.FredokaOne
+		label.TextScaled = true
+		label.Text = "🍀"
+		label.Parent = tag
+		local light = Instance.new("PointLight")
+		light.Color = color
+		light.Range = 18
+		light.Brightness = 3
+		light.Parent = body
 	end
 	return body
 end
@@ -137,7 +159,7 @@ return function(folder, plan, start)
 			end
 			local body = live[i] or spawnObject(folder, o, plan)
 			live[i] = body
-			local attract = (o.kind == "coin" or o.kind == "capsule")
+			local attract = (o.kind == "coin" or o.kind == "capsule" or o.kind == "clover")
 				and Course.near(o.pos - height, o.side - side, Course.radius(plan, state, o.kind, t))
 			local center = start
 				+ Vector3.new(Flight.speed * (o.t - Flight.takeoff), Flight.height + o.pos, o.side)
@@ -147,6 +169,8 @@ return function(folder, plan, start)
 			body.CFrame = CFrame.new(center)
 			if o.kind == "coin" then
 				body.CFrame *= CFrame.Angles(0, math.pi / 2 + 0.65 * math.sin(5 * t + i), 0)
+			elseif o.kind == "clover" then
+				body.CFrame *= CFrame.Angles(0, 3 * t, 0)
 			elseif o.kind ~= "capsule" then
 				if o.kind == "hazard" then
 					body.CFrame *= CFrame.Angles(math.pi / 2, 0, 0)
