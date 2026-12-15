@@ -11,6 +11,6 @@ wt=.worktrees/$br
 cd "$wt"
 ANTHROPIC_BASE_URL=http://127.0.0.1:20128 ANTHROPIC_API_KEY=$OMNIROUTE_API_KEY ANTHROPIC_AUTH_TOKEN= \
 claude -p "$brief" --model "$model" --permission-mode acceptEdits --strict-mcp-config \
-  --allowedTools "Read,Edit,Write,Glob,Grep,Bash(git *),Bash(stylua*),Bash(selene*),Bash(rojo*),Bash(graphify*),Bash(ls*),Bash(cat*),Bash(grep*)" \
+  --allowedTools "Read,Edit,Write,Glob,Grep,Bash(git *),Bash(stylua*),Bash(selene*),Bash(rojo*),Bash(graphify*),Bash(ls*),Bash(cat*),Bash(grep*),Bash(python tools/delegue.py*)" \
   > "../$br.log" 2>&1
 echo "FIN code=$? ; journal .worktrees/$br.log"
