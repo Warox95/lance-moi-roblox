@@ -6,5 +6,5 @@ git fetch -q origin master
 wt=.worktrees/$br
 [ -d "$wt" ] || git worktree add -q -b "$br" "$wt" origin/master
 rm -rf "$wt/graphify-out"; cp -r graphify-out "$wt/" 2>/dev/null
-codex exec -C "$wt" --sandbox workspace-write "$brief" > ".worktrees/$br.log" 2>&1
+codex exec -c model_reasoning_effort=xhigh -C "$wt" --sandbox workspace-write "$brief" > ".worktrees/$br.log" 2>&1
 echo "FIN code=$? ; journal .worktrees/$br.log"
