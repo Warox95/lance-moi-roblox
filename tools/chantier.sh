@@ -8,6 +8,7 @@ set -a; . ./.env; set +a
 git fetch -q origin master
 wt=.worktrees/$br
 [ -d "$wt" ] || git worktree add -q -b "$br" "$wt" origin/master
+rm -rf "$wt/graphify-out"; cp -r graphify-out "$wt/" 2>/dev/null
 cd "$wt"
 ANTHROPIC_BASE_URL=http://127.0.0.1:20128 ANTHROPIC_API_KEY=$OMNIROUTE_API_KEY ANTHROPIC_AUTH_TOKEN= \
 claude -p "$brief" --model "$model" --permission-mode acceptEdits --strict-mcp-config \
