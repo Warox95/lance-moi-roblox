@@ -1,0 +1,16 @@
+# Grands chantiers vers le niveau des jeux viraux (ordre de passage)
+
+Mandat de l'utilisateur (15/12, 21 h) : avancer en autonomie, un chantier à la fois, chacun sur sa branche, fusionné dans master quand stylua, selene et rojo build passent. L'utilisateur n'est sollicité que pour tester en jeu ou pour une décision qui change le jeu. Codeur : son autre compte Claude via OmniRoute (`tools/chantier.sh`), puis Codex à partir de minuit.
+
+Sources : `docs/recherche/8_mecaniques_top30.md` (section 4), skills `roblox-beau-jeu`, `roblox-premiere-session`, `roblox-boucles-progression`.
+
+| # | Branche | Chantier | État |
+|---|---|---|---|
+| 1 | c1-ui-hud | UI et HUD façon top jeux : compteurs en haut, gros boutons ronds à gauche, police et couleurs cohérentes, animations rebond, popups « +X » | à faire |
+| 2 | c2-recompenses | Écrans de récompense : ouverture de capsule avec suspense, couleur et son par rareté, « NOUVEAU ! », moment filmable | à faire |
+| 3 | c3-premiere-minute | Première minute : flèche/guide vers chaque action, un seul objectif épinglé, premier lancer en moins de 10 s | à faire |
+| 4 | c4-carnet | Carnet : silhouettes par planète, % de complétion, paliers récompensés | à faire |
+| 5 | c5-retour | Retour quotidien : 3 missions courtes, cadeau de présence, gains hors ligne plafonnés | à faire |
+| 6 | c6-pets | Compagnon d'orbite équipé (un bonus au choix), delta affiché avant équipement | à faire |
+| 7 | c7-renaissance | Saut quantique (renaissance) après la Lune, aperçu pertes et gains | à faire |
+| 8 | c8-social | Classement des records, lancement synchronisé entre amis | à faire |
