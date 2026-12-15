@@ -151,3 +151,15 @@ L'utilisateur trouve le vol vertical trop long et les contrôles trop durs à co
 4. **La destination dépend de la puissance totale** (Force × catapulte), par paliers lisibles affichés sur le pad : ex. < 2 000 Prairie/Nuages, 2 000–5 000 Aurore, 5 000–10 000 Station Orbitale, 10 000–20 000 **Lune**, 20 000–40 000 **Planète Braise**, etc. (calibrer avec l'économie). En fin de vol, le perso plonge et **atterrit sur la planète de son palier** (destinations S5c réutilisées), la créature tombe, retour base.
 5. Garder : serveur autoritaire (plan de vol, ramassages validés), combo, bonus, récap, révélation. Retirer ce qui ne sert plus (couloir vertical, Turbo si inutile).
 6. Corrections vues au test du 15/12 : créature chibi qui rend comme une grosse boule (vérifier `Creatures.build` en jeu), couleur du socle par rareté inactive (`Plots.exhibit`), bouton Boutique caché par la liste des joueurs (le déplacer), vérifier l'atterrissage sur destination.
+
+## État au 15/12/2026, 21 h (à reprendre dans une session neuve)
+
+- master : règle n°1, bloc « Objectif viral », Graphify (`graphify-out/`, local, `graphify update .`), OmniRoute (`delegue.py --omni`, clé dans `.env`).
+- **PR #3 `s8-vol-horizontal`** (vol horizontal, faite par l'utilisateur) : fusionnable, sans secret, ne touche ni Creatures, ni Plots, ni ShopUi. À fusionner quand l'utilisateur dit oui, puis tester en jeu.
+- **Branche `s8b-corrections`** : Creatures.luau réécrit par Claude Sonnet via OmniRoute (ovales en SpecialMesh, tout ancré), stylua/selene/build OK, **pas testé en jeu**.
+- Reste à faire (via OmniRoute, une demande par fichier car la réponse se coupe au-delà d'un fichier) :
+  1. Plots.luau : couleur de rareté du socle visible quand une créature est posée, neutre quand vide (le slot naît Transparency 1 dans World.luau).
+  2. ShopUi.luau : bouton Boutique à gauche à mi-hauteur (il est caché par la liste des joueurs).
+  3. Tester en jeu : créature lisible, socle coloré, Boutique visible, atterrissage sur la bonne planète selon la puissance.
+- Missions IA gratuites prêtes dans `docs/jeux/lance-moi/ia-gratuites/s8/` (planètes et seuils, textes UI FR/EN, événements et codes, page du jeu, miniatures, TikTok, publication, specs des 3 étapes suivantes).
+- Codex : quota rétabli vers minuit, aucune tâche en attente (tâche auto annulée).

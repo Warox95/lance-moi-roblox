@@ -6,3 +6,4 @@ build/
 docs/recherche/brut/
 .worktrees/
 __pycache__/
+graphify-out/

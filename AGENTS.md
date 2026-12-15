@@ -2,6 +2,10 @@
 
 **Règle n°1 : simple et dans les codes Roblox.** Tout le monde doit comprendre le jeu en quelques secondes, sans lire. Une action principale, des contrôles évidents (PC et mobile), des repères visuels clairs, les codes Roblox habituels (boutons, chiffres qui montent, récompenses visibles). Toute idée qui complique l'écran ou les contrôles est refusée ou simplifiée.
 
+**Objectif viral (à relire avant chaque tâche, à rappeler dans chaque brief envoyé à un agent).** On vise le niveau des jeux Roblox en tête des tendances : boucle courte et addictive, récompense visible toutes les quelques secondes, chiffres qui montent, raretés et moments à filmer pour TikTok, retour quotidien. S'appuyer sur la recherche (`docs/recherche/RAPPORT.md`) et le skill `roblox-boucles-progression`. Toujours dans le respect de la règle n°1 (simple) et sans chance payante.
+
+**Économie de tokens : Graphify d'abord.** Avant de lire un fichier de code, consulter la carte `graphify-out/` : `graphify outline FICHIER`, `graphify def NOM`, `graphify callers NOM`, `graphify query "question"`, ou `graphify-out/GRAPH_REPORT.md`. Ne lire ensuite que les lignes utiles. Après des changements de code : `graphify update .` (sans IA, quelques secondes). Le code passe par OmniRoute (`python tools\delegue.py "tâche" fichiers --long --omni claude/claude-sonnet-5-5`) ou Codex ; Claude pilote et relit au minimum.
+
 Mêmes règles que `CLAUDE.md` (lis-le en premier). En bref :
 - Jeux Roblox en Luau, code dans `src/`, synchronisé dans Studio par Rojo. Studio est joignable via le serveur MCP `Roblox_Studio`.
 - Avant de rendre : `stylua src` puis `selene src`, sans erreur.

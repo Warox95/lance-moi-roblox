@@ -112,7 +112,7 @@ def main():
             time.sleep(wait)
         for m in order:
             try:
-                model, text = ask(base, key, m, user, a.timeout, system=system, max_tokens=8000 if a.long else 900)
+                model, text = ask(base, key, m, user, a.timeout, system=system, max_tokens=(32000 if a.omni else 8000) if a.long else 900)
                 if re.search(r"\b(We need|Let's think|we must)\b", text[:400]):
                     raise RuntimeError("raisonnement affiché")
                 print(f"[délégué : {model}]\n{text}")

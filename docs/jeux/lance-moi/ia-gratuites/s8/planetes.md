@@ -1,0 +1,19 @@
+[délégué : openai/gpt-oss-120b]
+**Tableau des destinations du jeu « Lance‑moi »**
+
+| Nom | Plage de puissance | Couleurs (hex) | Sol à l’atterrissage (1 phrase) | Lore (une ligne) | Créatures qui y tombent |
+|---|---|---|---|---|---|
+| **Mer de Nuages** | < 10 000 | #87CEEB, #FFFFFF, #B0E0E6 | Un épais tapis de vapeur douce qui rebondit légèrement sous les pieds. | On raconte que les nuages portent les rêves des voyageurs perdus. | Petits **Puffins Aériens** lumineux. |
+| **Lune Guimauve** | 10 000 – 20 000 | #FFC0CB, #FFE4E1, #FFB6C1 | Un sol spongieux de mousse rose qui cède doucement comme du caramel. | La légende dit que chaque pas laisse une empreinte de sucre qui se dissout au crépuscule. | **Lapins de Sucre** qui rebondissent en chantant. |
+| **Planète Braise** | 20 000 – 40 000 | #FF4500, #FF8C00, #FFD700 | Un terrain de roches incandescentes qui crépitent sous le poids du lanceur. | Les anciens forgerons croient que la chaleur forge le courage des aventuriers. | **Scorpions de Cendre** aux pinces flamboyantes. |
+| **Glacia aux Anneaux** | 40 000 – 80 000 | #00BFFF, #1E90FF, #ADD8E6 | Une glace translucide entourée de cercles d’aurore qui scintillent à chaque impact. | Les anneaux sont les cicatrices d’un ancien combat cosmique entre lumière et obscurité. | **Pingouins Cristallins** qui glissent en spirale. |
+| **Nébuleuse Bonbon** | 80 000 – 160 000 | #FF69B4, #DA70D6, #FF1493 | Un sol collant de poudre sucrée qui laisse des traces multicolores derrière chaque pas. | Les enfants des étoiles viennent y cueillir les bonbons qui poussent comme des fleurs. | **Mouches Gélatineuses** aux ailes arc‑en‑ciel. |
+| **Astéroïde Écarlate** | 160 000 – 320 000 | #B22222, #DC143C, #8B0000 | Un cratère de roche rouge sang qui vibre légèrement à chaque atterrissage. | On raconte que cet astéroïde porte le cœur d’un dragon déchu. | **Rats de Fer** aux yeux de rubis. |
+| **Cité Solaire** | 320 000 – 640 000 | #FFD700, #FFA500, #FFDEAD | Un sol de panneaux solaires scintillants qui convertissent chaque impact en éclats de lumière. | La cité fut bâtie par des architectes de lumière pour accueillir les voyageurs du cosmos. | **Gardiens Lumineux** faits de photons solidifiés. |
+| **Rift d'Obsidienne** | 640 000 – 1 280 000 | #2F4F4F, #000000, #4B0082 | Un gouffre noir d’obsidienne lisse qui absorbe le bruit du saut. | Ce fissure est le passage secret entre les mondes, gardé par les ombres éternelles. | **Serpents d’Ombre** qui glissent silencieusement. |
+| **Oasis de Cristal** | 1 280 000 – 2 560 000 | #7FFFD4, #00FFFF, #E0FFFF | Un sol de cristaux translucides qui réfractent la lumière en arcs‑iris sous les pieds. | L’oasis est le cœur battant d’un ancien vaisseau englouti, maintenant reparti en éclats. | **Papillons de Quartz** aux ailes résonnantes. |
+| **Forêt d’Aurore** | 2 560 000 – 5 120 000 | #7CFC00, #ADFF2F, #98FB98 | Un tapis de mousse phosphorescente qui pulse au rythme du souffle du joueur. | Les arbres chantent les histoires des premiers voyageurs qui ont traversé le vide. | **Esprits Sylvestres** aux lueurs verdoyantes. |
+| **Sanctuaire des Échos** | 5 120 000 – 10 240 000 | #6A5ACD, #483D8B, #9370DB | Un sol de pierre résonnante qui renvoie chaque pas en un écho mélodieux. | Ce sanctuaire garde les souvenirs de chaque lancer, gravés dans le vent. | **Choristes Spectraux** qui vibrent en harmonie. |
+| **Royaume des Tempêtes** | 10 240 000 – 20 480 000 | #1E90FF, #00CED1, #4682B4 | Un terrain de nuages tourbillonnants où chaque atterrissage déclenche une petite rafale. | Le royaume est le foyer des vents qui sculptent les galaxies. | **Dragons de Brume** qui tourbillonnent autour des visiteurs. |
+
+*Chaque destination a été pensée pour offrir une expérience visuelle et narrative unique, tout en respectant la règle n°1 du jeu : **la simplicité** du lancer, mais la richesse de l’exploration.*
