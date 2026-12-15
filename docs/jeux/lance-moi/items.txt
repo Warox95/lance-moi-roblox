@@ -1,0 +1,56 @@
+Prairie|lapin_mousse|Lapin Mousse|Commun|Petit lapin sautillant, pelage vert mousse|#88C070
+Prairie|coccinelle_soleil|Coccinelle Soleil|PeuCommun|Coccinelle brillante, ailes dorées éclatantes|#FFD700
+Prairie|herbe_chuchote|Herbe Chuchote|Commun|Brins d'herbe qui murmurent aux passants|#7CFC00
+Prairie|poussin_papillon|Poussin Papillon|Rare|Poussin avec ailes colorées, vole doucement|#FFB6C1
+Prairie|grotte_miel|Grotte Miel|PeuCommun|Petite caverne sucrée, gouttes d'or collantes|#F5DEB3
+Prairie|bouse_etoilee|Bouse Etoilée|Commun|Masse de fumier scintillant, odeur surprenante|#A9A9A9
+Prairie|carotte_cristal|Carotte Cristal|Rare|Carotte translucide, éclat bleu nuit|#4682B4
+Nuages|flocon_riant|Flocon Riant|Commun|Flocon qui éclate en rire léger|#FFFFFF
+Nuages|cumulonimbus_zen|Cumulonimbus Zen|PeuCommun|Nuage imposant, aura calme méditative|#708090
+Nuages|poulpe_aero|Poulpe Aéro|Rare|Petit poulpe flottant, tentacules aériennes|#9370DB
+Nuages|bulle_soleil|Bulle Soleil|Commun|Bulle dorée, éclaire ciel gris|#FFDAB9
+Nuages|oiseau_mousse|Oiseau Mousse|PeuCommun|Oiseau vert, nid sur nuage duveteux|#98FB98
+Nuages|arc_en_ciel|Arc-en-Ciel|Rare|Arc coloré, pont entre nuages|#FF69B4
+Nuages|vent_ronron|Vent Ronron|Commun|Brise douce, son de ronronnement|#ADD8E6
+Aurore|renard_lumines|Renard Lumines|PeuCommun|Renard brillant, queue phosphorescente|#FF4500
+Aurore|licorne_nebule|Licorne Nébule|Rare|Licorne pastel, corne nébuleuse scintillante|#EE82EE
+Aurore|sphinx_aurora|Sphinx Aurora|Epique|Sphinx mystique, ailes d'aurores dansantes|#FF8C00
+Aurore|cristal_flamme|Cristal Flamme|PeuCommun|Petit cristal, flamme bleue éternelle|#00CED1
+Aurore|papillon_glace|Papillon Glace|Rare|Papillon givré, ailes cristallines|#AFEEEE
+Aurore|serpent_lueur|Serpent Lueur|Epique|Serpent lumineux, ondulations arc-en-ciel|#7FFFD4
+Aurore|oiseau_auric|Oiseau Auric|PeuCommun|Oiseau doré, chant crépusculaire|#DAA520
+Orbite|satellite_ronde|Satellite Ronde|PeuCommun|Petit satellite, forme sphérique, éclat argent|#C0C0C0
+Orbite|debris_miroir|Débris Miroir|Rare|Fragment métallique, reflète étoiles lointaines|#B0B0B0
+Orbite|robot_astro|Robot Astro|Epique|Robot flottant, bras télescopiques, yeux bleus|#4682B4
+Orbite|comete_joyeuse|Comète Joyeuse|PeuCommun|Comète colorée, traîne arc-en-ciel|#FF1493
+Orbite|drone_etoile|Drone Étoile|Rare|Drone scintillant, capteurs d'étoiles|#FFD700
+Orbite|alien_petit|Alien Petit|Epique|Mini alien, tentacules luminescents, curieux|#7FFF00
+Orbite|antenne_zen|Antenne Zen|PeuCommun|Grande antenne, émet vibrations apaisantes|#8A2BE2
+Lune|loup_lunaire|Loup Lunaire|Rare|Loup gris, hurle sous pleine lune|#808080
+Lune|cratere_chant|Cratère Chant|Epique|Cratère résonnant, écho mélodieux|#2F4F4F
+Lune|fae_selene|Fée Sélène|Legendaire|Fée argentée, ailes lunaires délicates|#C0C0FF
+Lune|lapin_cosmos|Lapin Cosmos|Rare|Lapin blanc, yeux étoiles scintillantes|#FFFFFF
+Lune|rocher_myst|Rocher Myst|Epique|Rocher flottant, gravité inversée|#696969
+Lune|sabre_lune|Sabre Lune|Legendaire|Sabre brillant, lame de lumière lunaire|#ADD8E6
+Lune|chouette_nuit|Chouette Nuit|Rare|Chouette silencieuse, plumage nuit profonde|#191970
+PlaneteRouge|marteau_volcan|Marteau Volcan|Rare|Marteau en roche, chaleur incandescente|#B22222
+PlaneteRouge|scarabee_rouge|Scarabée Rouge|Epique|Scarabée blindé, ailes de feu|#FF4500
+PlaneteRouge|dragon_magma|Dragon Magma|Legendaire|Dragon de lave, souffle brûlant|#FF8C00
+PlaneteRouge|cactus_eclat|Cactus Éclat|Rare|Cactus brillant, piquants cristallins|#DC143C
+PlaneteRouge|oiseau_fer|Oiseau Fer|Epique|Oiseau métallique, ailes d'acier|#A9A9A9
+PlaneteRouge|gemme_sang|Gemme Sang|Legendaire|Gemme rouge, pulsations comme cœur|#8B0000
+PlaneteRouge|sable_miroir|Sable Miroir|Rare|Sable réfléchissant, images du passé|#CD5C5C
+Anneaux|kraken_glace|Kraken Glace|Epique|Kraken géant, tentacules de glace|#00FFFF
+Anneaux|phare_etoile|Phare Étoile|Legendaire|Phare lumineux, guide à travers anneaux|#FFD700
+Anneaux|sirene_azur|Sirène Azur|Mythique|Sirène bleue, chant hypnotique, nage rapide|#1E90FF
+Anneaux|golem_frigide|Golem Frigide|Epique|Golem de glace, marche silencieuse|#B0E0E6
+Anneaux|lutin_neige|Lutin Neige|Legendaire|Lutin espiègle, crée flocons scintillants|#F0FFF0
+Anneaux|dragon_ice|Dragon Ice|Mythique|Dragon blanc, souffle gelé, ailes cristallines|#E0FFFF
+Anneaux|perle_cosmique|Perle Cosmique|Epique|Perle brillante, énergie des anneaux|#FFFAFA
+Nebuleuse|comete_royale|Comète Royale|Legendaire|Comète dorée, traîne de rubis|#DAA520
+Nebuleuse|spectre_azur|Spectre Azur|Mythique|Spectre translucide, voile d'énergie bleue|#00BFFF
+Nebuleuse|dragon_cosmos|Dragon Cosmos|Legendaire|Dragon cosmique, écailles d'étoiles|#8A2BE2
+Nebuleuse|nymphe_nebule|Nymphe Nébule|Mythique|Nymphe flottante, chant des nébuleuses|#9370DB
+Nebuleuse|orbe_infinie|Orbe Infinie|Legendaire|Orbe pulsante, énergie infinie|#FF4500
+Nebuleuse|phenix_eternel|Phénix Éternel|Mythique|Phénix renaît, flammes arc-en-ciel|#FF69B4
+Nebuleuse|astre_cosmique|Astre Cosmique|Cosmique|Unique astre, pouvoir ultime, brille éternellement|#FFFFFF

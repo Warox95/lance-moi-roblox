@@ -1,0 +1,127 @@
+local shared = game:GetService("ReplicatedStorage").Shared
+local values = require(shared.Economy)
+local upgrades = require(shared.Config.Upgrades)
+local items = require(shared.Config.Items)
+local Data = require(script.Parent.PlayerData)
+local Plots = require(script.Parent.Plots)
+local Economy = {}
+local remotes
+function Economy.push(player, redraw)
+	local p = Data.get(player)
+	if not p then
+		return
+	end
+	if redraw then
+		Plots.refresh(player, p)
+	end
+	local stats = player.leaderstats
+	stats.Argent.Value = math.floor(p.cash)
+	stats.Record.Value = math.floor(p.best * 10)
+	-- Les indices numériques discontinus ne traversent pas toujours les RemoteEvents.
+	local state = table.clone(p)
+	state.placed = {}
+	for slot, id in p.placed do
+		state.placed[tostring(slot)] = id
+	end
+	remotes.State:FireClient(player, state, Plots.origin(player))
+end
+function Economy.join(player)
+	local stats = Instance.new("Folder")
+	stats.Name = "leaderstats"
+	for _, name in { "Argent", "Record" } do
+		local stat = Instance.new("IntValue")
+		stat.Name = name
+		stat.Parent = stats
+	end
+	stats.Parent = player
+	Economy.push(player, true)
+end
+local function take(p, id)
+	p.inv[id] -= 1
+	if p.inv[id] == 0 then
+		p.inv[id] = nil
+	end
+end
+function Economy.unplace(player, slot)
+	local p = Data.get(player)
+	if not p or type(slot) ~= "number" or slot % 1 ~= 0 or slot < 1 or slot > p.slots then
+		return
+	end
+	local id = p.placed[slot]
+	if not id then
+		return
+	end
+	p.placed[slot] = nil
+	p.inv[id] = (p.inv[id] or 0) + 1
+	Economy.push(player, true)
+end
+function Economy.start(events, listen)
+	remotes = events
+	listen("Unplace", "number", Economy.unplace)
+	listen("Place", "string", function(player, id)
+		local p = Data.get(player)
+		if not items.ById[id] or not p.inv[id] then
+			return
+		end
+		for i = 1, p.slots do
+			if not p.placed[i] then
+				take(p, id)
+				p.placed[i] = id
+				Economy.push(player, true)
+				return
+			end
+		end
+		events.Toast:FireClient(player, "Tous les socles sont occupés")
+	end)
+	listen("Sell", "string", function(player, id)
+		local p = Data.get(player)
+		if not items.ById[id] or not p.inv[id] then
+			return
+		end
+		if p.inv[id] < 2 then
+			local duplicate = false
+			for _, placed in p.placed do
+				if placed == id then
+					duplicate = true
+					break
+				end
+			end
+			if not duplicate then
+				return
+			end
+		end
+		take(p, id)
+		p.cash += values.sellValue(id)
+		Economy.push(player)
+	end)
+	listen("Upgrade", "string", function(player, kind)
+		local p = Data.get(player)
+		local spec = upgrades[kind]
+		if not spec or p[kind] >= spec.max then
+			return
+		end
+		local cost = spec.cost(p[kind])
+		if p.cash < cost then
+			events.Toast:FireClient(player, "Argent insuffisant")
+			return
+		end
+		p.cash -= cost
+		p[kind] += 1
+		Economy.push(player, kind == "slots")
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			for _, player in game:GetService("Players"):GetPlayers() do
+				local p = Data.get(player)
+				if p and next(p.placed) then
+					for _, id in p.placed do
+						p.cash += values.incomeOf(id)
+					end
+					Economy.push(player)
+				end
+			end
+		end
+	end)
+end
+return Economy

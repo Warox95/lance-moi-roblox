@@ -18,3 +18,8 @@ chef-projet · game-designer · analyste-tendances · scripteur-luau · builder 
 ## Économie de tokens (FreeLLMAPI)
 L'appli de bureau FreeLLMAPI est déjà installée et écoute sur le port 31415. Reste : y ajouter les clés des fournisseurs gratuits (onglet Clés), puis copier `.env.example` en `.env` avec la clé API unifiée (onglet Clés > Clé d'API unifiée).
 
+
+## Recherche « quel jeu faire » (15/12/2026)
+Rapport court : `docs/recherche/RAPPORT.md` (favori : refuge de créatures). Guide technique vérifié par Codex : `docs/recherche/6_playbook_technique_codex.md`.
+Skills prêts : `roblox-premiere-session`, `roblox-monetisation`, `roblox-miniatures`, `roblox-beau-jeu`, `roblox-veille-tendances` (dans `.claude/skills`).
+Veille à refaire : `python tools\classement_roblox.py` puis le skill `roblox-veille-tendances`.

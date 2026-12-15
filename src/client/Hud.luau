@@ -1,0 +1,367 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Config = Shared:WaitForChild("Config")
+local Layers = require(Config:WaitForChild("Layers"))
+local Items = require(Config:WaitForChild("Items"))
+local Rarities = require(Config:WaitForChild("Rarities"))
+local Upgrades = require(Config:WaitForChild("Upgrades"))
+local Economy = require(Shared:WaitForChild("Economy"))
+local Flight = require(Shared:WaitForChild("Flight"))
+
+local Hud = {}
+local rgb = Color3.fromRGB
+local ink, slate, blue, mint, gold =
+	rgb(16, 25, 51), rgb(40, 55, 88), rgb(54, 85, 198), rgb(82, 246, 193), rgb(255, 208, 78)
+local offset, scale = UDim2.fromOffset, UDim2.fromScale
+
+local function box(parent, class, pos, size, color, caption)
+	local gui = Instance.new(class)
+	gui.BorderSizePixel = 0
+	gui.Position = pos
+	gui.Size = size
+	gui.BackgroundColor3 = color
+	if caption then
+		gui.Text = caption
+		gui.Font = Enum.Font.GothamBold
+		gui.TextColor3 = Color3.new(1, 1, 1)
+		gui.TextScaled = true
+		local limit = Instance.new("UITextSizeConstraint")
+		limit.MaxTextSize = 18
+		limit.Parent = gui
+		local padding = Instance.new("UIPadding")
+		padding.PaddingLeft = UDim.new(0, 5)
+		padding.PaddingRight = UDim.new(0, 5)
+		padding.Parent = gui
+	end
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 9)
+	corner.Parent = gui
+	gui.Parent = parent
+	return gui
+end
+
+local function center(gui)
+	gui.AnchorPoint = Vector2.new(0.5, 0.5)
+	return gui
+end
+
+local function flash(gui, caption, color, duration)
+	gui.Text = caption
+	gui.TextColor3 = color or gold
+	gui.Visible = true
+	local serial = (gui:GetAttribute("Serial") or 0) + 1
+	gui:SetAttribute("Serial", serial)
+	task.delay(duration, function()
+		if gui:GetAttribute("Serial") == serial then
+			gui.Visible = false
+		end
+	end)
+end
+
+function Hud.start(remotes)
+	local api = {}
+	local player = Players.LocalPlayer
+	local screen = Instance.new("ScreenGui")
+	screen.Name = "LanceMoi"
+	screen.ResetOnSpawn = false
+	screen.Parent = player:WaitForChild("PlayerGui")
+	local state, held, menu
+	local flying = false
+	local cash = box(screen, "TextLabel", offset(6, 5), offset(112, 34), ink, "…")
+	cash.TextColor3 = gold
+	local collection = box(screen, "TextButton", offset(6, 44), offset(112, 38), blue, "Collection")
+	local upgrades = box(screen, "TextButton", offset(6, 87), offset(112, 38), blue, "Améliorer")
+	local altitude = box(screen, "TextLabel", UDim2.new(1, -119, 0, 5), offset(113, 34), ink, "0 m")
+	local nextLayer = box(screen, "TextLabel", UDim2.new(1, -119, 0, 43), offset(113, 41), slate, "")
+	nextLayer.TextWrapped = true
+	local rail = box(screen, "Frame", UDim2.new(1, -14, 0, 92), UDim2.new(0, 7, 0.64, -82), ink)
+	local marker = center(box(rail, "Frame", scale(0.5, 1), offset(14, 9), gold))
+	marker.ZIndex = 2
+	for i, layer in ipairs(Layers) do
+		local tick = center(
+			box(
+				rail,
+				"TextLabel",
+				UDim2.new(0, -47, 1 - (i - 1) / 7, 0),
+				UDim2.new(0, 88, 0.13, 0),
+				ink,
+				layer.name
+			)
+		)
+		tick.BackgroundTransparency = 0.24
+	end
+	function api.altitude(y)
+		altitude.Text = math.floor(y * 10) .. " m"
+		local i = 1
+		while Layers[i + 1] and Layers[i + 1].startY <= y do
+			i += 1
+		end
+		local current, following = Layers[i], Layers[i + 1]
+		local progress = 0
+		if following then
+			progress = (y - current.startY) / (following.startY - current.startY)
+			nextLayer.Text = following.name
+				.. " • "
+				.. (following.startY * 10)
+				.. " m\n+"
+				.. math.ceil((following.startY - y) * 10)
+				.. " m"
+		else
+			nextLayer.Text = "Nébuleuse !"
+		end
+		marker.Position = scale(0.5, 1 - (i - 1 + progress) / 7)
+	end
+	api.altitude(0)
+
+	local controls = center(box(screen, "Frame", UDim2.new(0.5, 0, 1, -57), UDim2.new(0.58, 0, 0, 106), ink))
+	controls.BackgroundTransparency = 1
+	local cap = Instance.new("UISizeConstraint")
+	cap.MaxSize = Vector2.new(340, 106)
+	cap.Parent = controls
+	local hint = box(controls, "TextLabel", scale(0, 0), UDim2.new(1, 0, 0, 30), ink, "Chargement…")
+	local gauge = box(controls, "Frame", scale(0.08, 0.34), scale(0.84, 0.13), slate)
+	box(gauge, "Frame", scale(0.85, 0), scale(0.15, 1), gold)
+	local needle = center(box(gauge, "Frame", scale(0, 0.5), offset(6, 21), Color3.new(1, 1, 1)))
+	local launch = box(controls, "TextButton", scale(0.06, 0.55), scale(0.88, 0.45), mint, "LANCE-MOI !  [F]")
+	launch.TextColor3 = ink
+	local panel = center(box(screen, "Frame", scale(0.5, 0.52), scale(0.94, 0.88), ink))
+	panel.Visible = false
+	local bounds = Instance.new("UISizeConstraint")
+	bounds.MaxSize = Vector2.new(490, 510)
+	bounds.Parent = panel
+	local title = box(panel, "TextLabel", offset(8, 5), UDim2.new(1, -60, 0, 39), ink, "")
+	local close = box(panel, "TextButton", UDim2.new(1, -47, 0, 5), offset(40, 39), slate, "×")
+	local list = box(panel, "ScrollingFrame", offset(8, 50), UDim2.new(1, -16, 1, -60), ink)
+	list.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	list.CanvasSize = scale(0, 0)
+	list.ScrollBarThickness = 4
+	local layout = Instance.new("UIListLayout")
+	layout.Padding = UDim.new(0, 6)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = list
+	local toast = center(box(screen, "TextLabel", scale(0.5, 0.28), UDim2.new(0.5, 0, 0, 42), ink, ""))
+	local banner = center(box(screen, "TextLabel", scale(0.5, 0.11), UDim2.new(0.39, 0, 0, 38), ink, ""))
+	toast.Visible = false
+	banner.Visible = false
+	function api.toast(message, color)
+		flash(toast, message, color, 2.4)
+	end
+	function api.banner(message)
+		flash(banner, message, mint, 1.35)
+	end
+	remotes.Toast.OnClientEvent:Connect(api.toast)
+
+	local lastKey
+	local names = { power = "Puissance", magnet = "Aimant", luck = "Chance", slots = "Socles" }
+	local function draw()
+		if not menu or not state then
+			return
+		end
+		local ids = {}
+		for id, count in pairs(state.inv) do
+			if count > 0 then
+				table.insert(ids, id)
+			end
+		end
+		table.sort(ids)
+		local occupied, placed = 0, {}
+		for _, id in pairs(state.placed) do
+			occupied += 1
+			placed[id] = true
+		end
+		title.Text = menu == "collection"
+				and ("Collection • " .. occupied .. "/" .. state.slots .. " socles")
+			or ("Améliorer • " .. math.floor(state.cash) .. " $")
+		-- Ne pas remplacer un bouton sous le doigt à chaque tick de revenu.
+		local key = menu
+			.. "/"
+			.. state.power
+			.. "/"
+			.. state.magnet
+			.. "/"
+			.. state.luck
+			.. "/"
+			.. state.slots
+			.. "/"
+			.. occupied
+		for _, id in ipairs(ids) do
+			key ..= "/" .. id .. state.inv[id] .. tostring(placed[id])
+		end
+		if key == lastKey then
+			return
+		end
+		lastKey = key
+		for _, child in ipairs(list:GetChildren()) do
+			if child:IsA("GuiObject") then
+				child:Destroy()
+			end
+		end
+		local function row()
+			return box(list, "Frame", offset(0, 0), UDim2.new(1, -6, 0, 58), slate)
+		end
+		if menu == "collection" then
+			if #ids == 0 then
+				box(
+					row(),
+					"TextLabel",
+					scale(0, 0),
+					scale(1, 1),
+					slate,
+					"Sac vide • Lance-toi ou retire une trouvaille d’un socle."
+				)
+			end
+			for _, id in ipairs(ids) do
+				local item = Items.ById[id]
+				local line = row()
+				local name = box(
+					line,
+					"TextLabel",
+					scale(0, 0),
+					scale(0.53, 1),
+					ink,
+					item.name
+						.. " ×"
+						.. state.inv[id]
+						.. "\n"
+						.. item.rarity
+						.. " • "
+						.. string.format("%.1f $/s", Economy.incomeOf(id))
+				)
+				name.TextColor3 = Rarities[item.rarity].color
+				local place = box(line, "TextButton", scale(0.54, 0.08), scale(0.21, 0.84), blue, "Poser")
+				place.Activated:Connect(function()
+					remotes.Place:FireServer(id)
+				end)
+				if state.inv[id] > 1 or placed[id] then
+					local sell = box(
+						line,
+						"TextButton",
+						scale(0.76, 0.08),
+						scale(0.23, 0.84),
+						ink,
+						"Vendre\n" .. math.floor(Economy.sellValue(id)) .. " $"
+					)
+					sell.TextColor3 = gold
+					sell.Activated:Connect(function()
+						remotes.Sell:FireServer(id)
+					end)
+				end
+			end
+		else
+			for _, kind in ipairs({ "power", "magnet", "luck", "slots" }) do
+				local line = row()
+				local level = state[kind]
+				local data = Upgrades[kind]
+				box(
+					line,
+					"TextLabel",
+					scale(0, 0),
+					scale(0.56, 1),
+					slate,
+					names[kind] .. "  " .. level .. "/" .. data.max
+				)
+				local full = level >= data.max
+				local buy = box(
+					line,
+					"TextButton",
+					scale(0.57, 0.08),
+					scale(0.42, 0.84),
+					full and ink or blue,
+					full and "MAX" or (data.cost(level) .. " $")
+				)
+				if not full then
+					buy.Activated:Connect(function()
+						remotes.Upgrade:FireServer(kind)
+					end)
+				end
+			end
+		end
+	end
+	local function open(which)
+		if held or flying then
+			return
+		end
+		menu = which
+		panel.Visible = menu ~= nil
+		controls.Visible = not menu
+		list.CanvasPosition = Vector2.zero
+		draw()
+	end
+	collection.Activated:Connect(function()
+		open("collection")
+	end)
+	upgrades.Activated:Connect(function()
+		open("upgrades")
+	end)
+	close.Activated:Connect(function()
+		open(nil)
+	end)
+	function api.flight(active)
+		held = nil
+		menu = nil
+		panel.Visible = false
+		flying = active
+		controls.Visible = not active
+		collection.Visible = not active
+		upgrades.Visible = not active
+		if not active then
+			api.altitude(0)
+		end
+	end
+	remotes.State.OnClientEvent:Connect(function(profile)
+		state = profile
+		cash.Text = math.floor(state.cash) .. " $"
+		if state.launches == 0 then
+			hint.Text = "Maintiens, puis relâche dans l’or !"
+		elseif not next(state.placed) then
+			hint.Text = "Collection • Pose ta trouvaille sur un socle"
+		elseif state.power == 1 then
+			hint.Text = "Améliore la Puissance à 30 $"
+		else
+			hint.Text = "Record • " .. math.floor(state.best * 10) .. " m"
+		end
+		draw()
+	end)
+	local context = Instance.new("InputContext")
+	context.Enabled = true
+	local action = Instance.new("InputAction")
+	action.Type = Enum.InputActionType.Bool
+	action.Parent = context
+	local keyboard = Instance.new("InputBinding")
+	keyboard.KeyCode = Enum.KeyCode.F
+	keyboard.Parent = action
+	local button = Instance.new("InputBinding")
+	button.UIButton = launch
+	button.Parent = action
+	action.Pressed:Connect(function()
+		if flying or menu or held or not state then
+			return
+		end
+		held = os.clock()
+		launch.Text = "RELÂCHE !"
+		remotes.ChargeStart:FireServer()
+	end)
+	action.Released:Connect(function()
+		if not held then
+			return
+		end
+		held = nil
+		launch.Text = "LANCE-MOI !  [F]"
+		remotes.Release:FireServer()
+	end)
+	context.Parent = screen
+	RunService.RenderStepped:Connect(function()
+		if held then
+			local elapsed = os.clock() - held
+			local quality = Flight.chargeQuality(elapsed)
+			needle.Position = scale(1 - math.abs(elapsed % 1.6 / 0.8 - 1), 0.5)
+			launch.BackgroundColor3 = quality == 1 and gold or mint
+		elseif needle.Position.X.Scale ~= 0 then
+			needle.Position = scale(0, 0.5)
+			launch.BackgroundColor3 = mint
+		end
+	end)
+	return api
+end
+return Hud

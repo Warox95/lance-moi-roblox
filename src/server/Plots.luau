@@ -1,0 +1,126 @@
+local config = game:GetService("ReplicatedStorage").Shared.Config
+local Items = require(config.Items)
+local Rarities = require(config.Rarities)
+local World = require(script.Parent.World)
+
+local Plots = {}
+local bases, remove
+local assigned = {}
+
+function Plots.init(plots, unplaceCallback)
+	bases = plots
+	remove = unplaceCallback
+end
+
+function Plots.origin(player)
+	local plot = assigned[player]
+	return plot and plot.pad.Position + Vector3.new(0, plot.pad.Size.X / 2 + 3, 0)
+end
+
+local function positionCharacter(player, character, offset)
+	local root = character:WaitForChild("HumanoidRootPart", 10)
+	local plot = assigned[player]
+	if not plot or not root or player.Character ~= character then
+		return
+	end
+	local pos = Plots.origin(player)
+	local forward = plot.frame.LookVector
+	root.AssemblyLinearVelocity = Vector3.zero
+	root.AssemblyAngularVelocity = Vector3.zero
+	character:PivotTo(CFrame.lookAt(pos - forward * offset, pos + forward))
+end
+
+function Plots.home(player)
+	if player.Character then
+		positionCharacter(player, player.Character, 0)
+	end
+end
+
+function Plots.assign(player)
+	if assigned[player] then
+		return true
+	end
+	for _, plot in bases do
+		if not plot.owner then
+			assigned[player] = plot
+			plot.owner = player
+			plot.ownerLabel.Text = "Base de " .. player.DisplayName
+			local function spawnHere(character)
+				positionCharacter(player, character, 8)
+			end
+			plot.connection = player.CharacterAdded:Connect(spawnHere)
+			if player.Character then
+				task.spawn(spawnHere, player.Character)
+			end
+			return true
+		end
+	end
+	return false
+end
+
+local function exhibit(slot, item, plot, index)
+	local figure = Instance.new("Part")
+	figure.Name = "Exhibit"
+	figure:SetAttribute("ItemId", item.id)
+	figure.Shape = Enum.PartType.Ball
+	figure.Size = Vector3.new(3, 3, 3)
+	figure.Anchored = true
+	figure.CanCollide = false
+	figure.Color = item.color
+	figure.CFrame = slot.CFrame * CFrame.new(0, 2.4, 0)
+	World.label(figure, item.name .. "\n" .. item.rarity, Rarities[item.rarity].color, 3, 23)
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "Retirer"
+	prompt.ObjectText = item.name
+	prompt.MaxActivationDistance = 6
+	prompt.RequiresLineOfSight = false
+	prompt.Triggered:Connect(function(player)
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if
+			player == plot.owner
+			and root
+			and figure.Parent == slot
+			and (root.Position - figure.Position).Magnitude <= 8
+		then
+			remove(player, index)
+		end
+	end)
+	prompt.Parent = figure
+	figure.Parent = slot
+end
+
+function Plots.refresh(player, profile)
+	local plot = assigned[player]
+	if not plot then
+		return
+	end
+	for index, slot in plot.slots do
+		local enabled = index <= profile.slots
+		slot.Transparency = enabled and 0 or 1
+		slot.CanCollide = enabled
+		local id = enabled and (profile.placed[index] or profile.placed[tostring(index)])
+		local figure = slot:FindFirstChild("Exhibit")
+		if figure and figure:GetAttribute("ItemId") ~= id then
+			figure:Destroy()
+			figure = nil
+		end
+		if id and not figure and Items.ById[id] then
+			exhibit(slot, Items.ById[id], plot, index)
+		end
+	end
+end
+
+function Plots.release(player)
+	local plot = assigned[player]
+	if not plot then
+		return
+	end
+	plot.connection:Disconnect()
+	Plots.refresh(player, { slots = 0, placed = {} })
+	plot.ownerLabel.Text = "Base libre"
+	plot.owner = nil
+	plot.connection = nil
+	assigned[player] = nil
+end
+
+return Plots
