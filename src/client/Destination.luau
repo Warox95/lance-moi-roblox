@@ -7,7 +7,7 @@ local surfaces = { "83D873", "DAF4FF", "42568C", "395075", "E6D6F1", "562739", "
 local function part(parent, frame, size, color, shape, material)
 	local p = Instance.new("Part")
 	p.Anchored = true
-	p.CanCollide, p.CanTouch, p.CanQuery = false, false, false
+	p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = false, false, false, false
 	p.Shape = shape or Enum.PartType.Block
 	p.Material = material or mat.SmoothPlastic
 	p.Size, p.CFrame, p.Color = size, frame, color
@@ -124,6 +124,76 @@ local function island(parent, layer, base)
 				mat.Neon
 			)
 		end
+	end
+	-- Repère géant reconnaissable, au fond à gauche (visible de la caméra d'atterrissage).
+	local at = base * cf(-10, 0, -13)
+	if i == 1 then
+		disc(parent, at * cf(0, 6, 0), 0.8, 12, hex("348E72"))
+		local head = at * cf(0, 13, 0)
+		part(parent, head, Vector3.one * 4, hex("FFCA46"), ball)
+		for k = 1, 6 do
+			part(
+				parent,
+				head * rot(0, 0, k * math.pi / 3) * cf(0, 2.8, -0.3),
+				Vector3.one * 3,
+				hex("FF79B9"),
+				ball
+			)
+		end
+	elseif i == 2 then
+		for k = -1, 1 do
+			local h = 10 + (1 - math.abs(k)) * 5
+			disc(parent, at * cf(k * 4, h / 2, 0), 4, h, white)
+			part(parent, at * cf(k * 4, h + 1, 0), Vector3.one * 4.6, accent, ball)
+		end
+	elseif i == 3 then
+		for side = -1, 1, 2 do
+			part(
+				parent,
+				at * cf(side * 4, 6, 0) * rot(0, 0, -side * 0.2),
+				v(1.6, 13, 1.6),
+				accent,
+				nil,
+				mat.Ice
+			)
+		end
+		part(parent, at * cf(0, 14, 0), Vector3.one * 3, hex("A475FF"), ball, mat.Neon)
+	elseif i == 4 then
+		disc(parent, at * cf(0, 7, 0), 0.6, 14, white, mat.Metal)
+		disc(parent, at * cf(0, 14, 0) * rot(0.7, 0, 0), 7, 0.4, white, mat.Metal)
+		part(parent, at * cf(0, 15.2, 1), Vector3.one, hex("FF4D6D"), ball, mat.Neon)
+	elseif i == 5 then
+		for k = 0, 2 do
+			disc(parent, at * cf(0, 1.5 + k * 3, 0), 4.2, 3, k % 2 == 0 and white or hex("FFC2E2"))
+		end
+		disc(parent, at * cf(4, 5, 0), 0.3, 10, white)
+		part(parent, at * cf(6, 8.7, 0), v(4, 2.5, 0.2), accent)
+	elseif i == 6 then
+		for k = 0, 2 do
+			disc(parent, at * cf(0, 1.5 + k * 3, 0), 12 - k * 3, 3, ink, mat.Basalt)
+		end
+		local lava = disc(parent, at * cf(0, 9.1, 0), 5, 0.3, hex("FF922E"), mat.Neon)
+		part(parent, at * cf(0, 4.8, 4.5) * rot(1.13, 0, 0), v(1.2, 0.4, 9.4), hex("FF922E"), nil, mat.Neon)
+		local glow = Instance.new("PointLight")
+		glow.Color, glow.Range, glow.Brightness = hex("FF922E"), 20, 2
+		glow.Parent = lava
+	elseif i == 7 then
+		part(parent, at * cf(0, 8, 0) * rot(0, 0.4, 0.08), v(2.5, 16, 2.5), accent, nil, mat.Ice)
+		part(parent, at * cf(-3, 5.5, 1) * rot(0.1, 0, 0.25), v(2, 11, 2), white, nil, mat.Ice)
+		part(parent, at * cf(3, 4.5, -1) * rot(-0.1, 0, -0.2), v(1.8, 9, 1.8), accent, nil, mat.Ice)
+	else
+		disc(parent, at * cf(0, 6, 0), 0.7, 12, white)
+		local candy = at * cf(0, 14, 0) * rot(math.pi / 2, 0, 0)
+		disc(parent, candy, 8, 1, accent)
+		disc(parent, candy * cf(0, 0.15, 0), 5.5, 1, white)
+		disc(parent, candy * cf(0, 0.3, 0), 2.5, 1, accent)
+	end
+	-- Prairie et nuages n'ont pas de planète dessous : socle flottant arrondi.
+	if i <= 2 then
+		local under = i == 2 and white or ground:Lerp(ink, 0.45)
+		part(parent, base * cf(0, -14, 0), Vector3.one * 28, under, ball)
+		part(parent, base * cf(0, -26, 0), Vector3.one * 16, under:Lerp(ink, 0.2), ball)
+		part(parent, base * cf(0, -34, 0), Vector3.one * 7, under:Lerp(ink, 0.35), ball)
 	end
 end
 

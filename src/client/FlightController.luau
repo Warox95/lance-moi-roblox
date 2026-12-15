@@ -105,19 +105,53 @@ function Controller.start(remotes, hud)
 	end)
 	-- Planètes sous le couloir : plus loin (z < 0) elles défilent moins vite, d'où la parallaxe.
 	local function planet(parent, layer, at, radius, label)
+		local id = layer.id
 		local body = ball(parent, layer.name, Vector3.one * radius * 2, layer.accent)
-		body.Material = Enum.Material.SmoothPlastic
+		body.Material = id == 7 and Enum.Material.Ice
+			or id == 6 and Enum.Material.Basalt
+			or id == 5 and Enum.Material.Sand
+			or Enum.Material.SmoothPlastic
 		body.Position = at
-		if layer.id == 7 then
-			local ring = Instance.new("Part")
+		-- Atmosphère lumineuse autour de chaque planète.
+		local glow =
+			ball(parent, "Halo", Vector3.one * radius * 2.1, layer.accent:Lerp(Color3.new(1, 1, 1), 0.4))
+		glow.Position = at
+		glow.Transparency = 0.8
+		local function disc(size, cf, color, transparency)
+			local ring = ball(parent, "Anneau", Vector3.new(0.8, size, size), color)
 			ring.Shape = Enum.PartType.Cylinder
-			ring.Anchored, ring.CanCollide, ring.CanQuery, ring.CanTouch = true, false, false, false
-			ring.Material = Enum.Material.Neon
-			ring.Color = Color3.new(1, 1, 1)
-			ring.Transparency = 0.45
-			ring.Size = Vector3.new(1, radius * 3.2, radius * 3.2)
-			ring.CFrame = CFrame.new(at) * CFrame.Angles(0, 0, math.pi / 2 - 0.25)
-			ring.Parent = parent
+			ring.Transparency = transparency
+			ring.CFrame = CFrame.new(at) * cf * CFrame.Angles(0, 0, math.pi / 2)
+			return ring
+		end
+		local tilt = CFrame.Angles(0.3, 0, -0.25)
+		if id == 7 or id == 8 then -- anneaux
+			disc(radius * 3.2, tilt, Color3.new(1, 1, 1), 0.45)
+			disc(radius * 2.7, tilt * CFrame.new(0, 0.5, 0), layer.accent, 0.3)
+		elseif id == 4 then -- station : anneau métallique et modules
+			disc(radius * 2.5, tilt, Color3.fromHex("C8D2E8"), 0.1).Material = Enum.Material.Metal
+			for k = 0, 3 do
+				ball(parent, "Module", Vector3.one * radius * 0.3, Color3.fromHex("FFE36B")).Position = at
+					+ (tilt * CFrame.Angles(0, k * math.pi / 2, 0) * CFrame.new(0, 0, radius * 1.25)).Position
+			end
+		end
+		-- Relief : cratères (lunes), coulées de lave (braise), bandes (aurore, bonbon).
+		for k = 1, 6 do
+			local dir = CFrame.Angles(k * 1.1, k * 2.3, 0)
+			if id == 5 or id == 3 then
+				local spot = ball(
+					parent,
+					"Cratère",
+					Vector3.one * radius * 0.45,
+					layer.accent:Lerp(Color3.new(1, 1, 1), 0.5)
+				)
+				spot.Material = Enum.Material.SmoothPlastic
+				spot.Position = at + (dir * CFrame.new(0, 0, radius * 0.86)).Position
+			elseif id == 6 then
+				disc(radius * 2.03, dir, Color3.fromHex("FFB020"), 0)
+			elseif id == 8 and k <= 3 then
+				disc(radius * 2.02, CFrame.Angles(0, 0, (k - 2) * 0.5), Color3.new(1, 1, 1), 0)
+			end
 		end
 		local tag = Instance.new("BillboardGui")
 		tag.Size = UDim2.fromOffset(220, 30)

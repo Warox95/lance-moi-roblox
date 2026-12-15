@@ -2,6 +2,17 @@
   "name": "RobloxGames",
   "tree": {
     "$className": "DataModel",
+    "Lighting": {
+      "$properties": {
+        "Technology": "Future",
+        "Brightness": 3,
+        "ExposureCompensation": 0.15,
+        "EnvironmentDiffuseScale": 1,
+        "EnvironmentSpecularScale": 1,
+        "GlobalShadows": true,
+        "ShadowSoftness": 0.35
+      }
+    },
     "ServerScriptService": { "Server": { "$path": "src/server" } },
     "ReplicatedStorage": { "Shared": { "$path": "src/shared" } },
     "StarterPlayer": {
