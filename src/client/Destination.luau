@@ -229,6 +229,7 @@ return function(parent, layer, origin, item)
 				hit = true
 				fx.sound("landing")
 				fx.impact(impact.Position, layer.accent)
+				fx.zoom(7, 0.25)
 			end
 		end
 		if elapsed >= 1.25 and not opened and item.color then
