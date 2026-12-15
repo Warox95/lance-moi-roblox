@@ -6,8 +6,10 @@ Sources : `docs/recherche/8_mecaniques_top30.md` (section 4), skills `roblox-bea
 
 | # | Branche | Chantier | État |
 |---|---|---|---|
+| 0 | c0-vol-lateral | Vol : déplacement gauche/droite en plus de haut/bas, pour attraper les objets | en cours |
 | 1 | c1-ui-hud | UI et HUD façon top jeux : compteurs en haut, gros boutons ronds à gauche, police et couleurs cohérentes, animations rebond, popups « +X » | à faire |
-| 2 | c2-recompenses | Écrans de récompense : ouverture de capsule avec suspense, couleur et son par rareté, « NOUVEAU ! », moment filmable | à faire |
+| 2 | c2-animations | Belles animations procédurales : saut, vol, atterrissage, créatures, UI | à faire |
+| 2b | c2b-recompenses | Écrans de récompense : ouverture de capsule avec suspense, couleur et son par rareté, « NOUVEAU ! », moment filmable | à faire |
 | 3 | c3-premiere-minute | Première minute : flèche/guide vers chaque action, un seul objectif épinglé, premier lancer en moins de 10 s | à faire |
 | 4 | c4-carnet | Carnet : silhouettes par planète, % de complétion, paliers récompensés | à faire |
 | 5 | c5-retour | Retour quotidien : 3 missions courtes, cadeau de présence, gains hors ligne plafonnés | à faire |
