@@ -75,8 +75,8 @@ return function(screen, events)
 		if rarity.index >= 4 then
 			flash(invite, "👋 Inviter des amis", white, 14)
 		end
-		fx.sound("capsule")
 		if kind == "Vol" then
+			fx.sound("capsule")
 			flash(card, describe(best), rarity.color, 1.5)
 			return
 		end
@@ -92,7 +92,8 @@ return function(screen, events)
 		cover.Activated:Connect(function()
 			cover:Destroy()
 		end)
-		game:GetService("Debris"):AddItem(cover, 1.95)
+		-- Tout le moment dure moins de 3 s ; un clic le passe.
+		game:GetService("Debris"):AddItem(cover, 2.9)
 		local function label(y, w, h, text, color)
 			local obj = center(box(cover, "TextLabel", scale(0.5, y), scale(w, h), ink, text))
 			obj.BackgroundTransparency = 1
@@ -100,10 +101,17 @@ return function(screen, events)
 			obj.TextWrapped = true
 			return obj
 		end
+		local function pop(gui, size, time)
+			local s = Instance.new("UIScale")
+			s.Scale = size
+			s.Parent = gui
+			fx.tween(s, time or 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
+			return s
+		end
 		label(
-			0.14,
+			0.1,
 			0.85,
-			0.09,
+			0.08,
 			if kind == "Sommet"
 				then require(config.Text).summit_loot_title[1]
 				elseif kind == "Retour" then "CAPSULES  ×" .. #entries
@@ -111,48 +119,123 @@ return function(screen, events)
 				else "JOUR 7",
 			white
 		)
-		label(0.92, 0.7, 0.06, "Toucher pour passer", white)
-		local egg = center(box(cover, "Frame", scale(0.5, 0.48), scale(0.45, 0.32), white))
+		label(0.94, 0.7, 0.05, "Toucher pour passer", white)
+		-- 1. Suspense : halo de la couleur de la rareté, capsule qui tremble de plus en plus fort et monte.
+		local glow = center(box(cover, "Frame", scale(0.5, 0.5), scale(0.5, 0.5), rarity.color))
+		glow.UICorner.CornerRadius = UDim.new(0.5, 0)
+		glow.BackgroundTransparency = 0.75
+		Instance.new("UIAspectRatioConstraint").Parent = glow
+		pop(glow, 0.3, 1)
+		local egg = center(box(cover, "Frame", scale(0.5, 0.56), scale(0.4, 0.3), white))
 		local aspect = Instance.new("UIAspectRatioConstraint")
 		aspect.AspectRatio = 0.74
 		aspect.Parent = egg
 		egg.UICorner.CornerRadius = UDim.new(0.5, 0)
+		egg.UIStroke.Thickness = 5
 		box(egg, "Frame", scale(0, 0.42), scale(1, 0.16), rarity.color)
-		local start = os.clock()
-		while cover.Parent and os.clock() - start < 0.24 + rarity.index * 0.065 do
-			egg.Rotation = math.sin((os.clock() - start) * 55) * 17
+		pop(egg, 0.4)
+		local suspense = 0.6 + rarity.index * 0.08
+		local start, ticks = os.clock(), 0
+		while cover.Parent and os.clock() - start < suspense do
+			local t = (os.clock() - start) / suspense
+			egg.Rotation = math.sin(t * suspense * 50) * (6 + 18 * t)
+			egg.Position = scale(0.5 + math.sin(t * 90) * 0.006 * t, 0.56 - 0.08 * t)
+			if t * 5 > ticks then
+				ticks += 1
+				fx.sound("click", nil, 0.8 + ticks * 0.25)
+			end
 			task.wait()
 		end
 		if not cover.Parent then
 			return
 		end
+		-- 2. Éclat : flash de la couleur, rayons qui tournent, étincelles (plus nombreuses si rare).
 		egg:Destroy()
-		fx.sound("reveal", rarity.index)
-		cover.BackgroundColor3 = rarity.color
-		fx.tween(cover, 0.42, { BackgroundColor3 = ink })
-		for i = 1, 16 do
-			local angle = i * math.pi / 8
-			local spark = center(box(cover, "Frame", scale(0.5, 0.5), UDim2.fromOffset(10, 10), rarity.color))
-			fx.tween(spark, 0.5, {
-				Position = scale(0.5 + 0.48 * math.cos(angle), 0.5 + 0.46 * math.sin(angle)),
+		fx.sound("capsule")
+		fx.sound("reveal", rarity.index, 0.9 + rarity.index * 0.05)
+		cover.BackgroundColor3 = white
+		fx.tween(cover, 0.5, { BackgroundColor3 = rarity.color:Lerp(ink, 0.75) })
+		fx.tween(
+			glow,
+			0.4,
+			{ Position = scale(0.5, 0.42), Size = scale(0.9, 0.9), BackgroundTransparency = 0.85 }
+		)
+		local rays = center(Instance.new("Frame"))
+		rays.BackgroundTransparency = 1
+		rays.Position = scale(0.5, 0.42)
+		rays.Size = UDim2.fromOffset(0, 0)
+		rays.Parent = cover
+		for i = 1, 6 + rarity.index do
+			local ray = center(box(rays, "Frame", UDim2.new(), UDim2.fromOffset(28, 900), rarity.color))
+			ray.BackgroundTransparency = 0.55
+			ray.Rotation = i * 180 / (6 + rarity.index)
+		end
+		fx.tween(rays, 2.4, { Rotation = 90 + rarity.index * 15 }, Enum.EasingStyle.Linear)
+		for i = 1, 8 + rarity.index * 4 do
+			local angle = math.random() * math.pi * 2
+			local far = 0.25 + math.random() * 0.3
+			local spark = center(
+				box(
+					cover,
+					"Frame",
+					scale(0.5, 0.42),
+					UDim2.fromOffset(8 + i % 3 * 4, 8 + i % 3 * 4),
+					rarity.color
+				)
+			)
+			spark.UICorner.CornerRadius = UDim.new(0.5, 0)
+			spark.Rotation = 45
+			fx.tween(spark, 0.5 + math.random() * 0.4, {
+				Position = scale(0.5 + far * math.cos(angle), 0.42 + far * math.sin(angle)),
 				BackgroundTransparency = 1,
 			})
 		end
-		for i, entry in entries do
-			local obj = items[entry.id]
-			local name = label(
-				0.24 + (i - 0.5) * 0.4 / #entries,
-				0.94,
-				0.36 / #entries,
-				describe(entry),
-				rarities[obj.rarity].color
-			)
-			name.UITextSizeConstraint.MaxTextSize = 32
-			local pulse = Instance.new("UIScale")
-			pulse.Scale = 0.5
-			pulse.Parent = name
-			fx.tween(pulse, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
+		-- 3. Gain en gros : rareté, nom, « NOUVEAU ! », revenu.
+		local tag = label(0.3, 0.6, 0.07, item.rarity, rarity.color)
+		tag.UITextSizeConstraint.MaxTextSize = 40
+		pop(tag, 0.3)
+		local name = label(0.42, 0.9, 0.14, item.name, white)
+		name.UITextSizeConstraint.MaxTextSize = 64
+		name.TextStrokeTransparency = 0
+		pop(name, 0.2, 0.4)
+		local gain = label(0.56, 0.8, 0.09, string.format("+%.1f $/s", best.rate), Ui.gold)
+		gain.UITextSizeConstraint.MaxTextSize = 48
+		gain.TextStrokeTransparency = 0
+		pop(gain, 0.3, 0.45)
+		local anyNew = false
+		for _, entry in entries do
+			anyNew = anyNew or entry.new == true
 		end
-		label(0.75, 0.84, 0.21, lore[best.id], white)
+		if anyNew then
+			local banner = center(
+				box(
+					cover,
+					"TextLabel",
+					scale(0.5, 0.21),
+					UDim2.fromOffset(260, 50),
+					Ui.red,
+					"✨ NOUVEAU ! ✨"
+				)
+			)
+			banner.UITextSizeConstraint.MaxTextSize = 36
+			banner.Rotation = -6
+			banner.ZIndex = 20
+			task.delay(0.15, pop, banner, 1.8, 0.35)
+		end
+		if #entries > 1 then
+			local lines = {}
+			for _, entry in entries do
+				table.insert(lines, describe(entry):match("^[^\n]*"))
+			end
+			label(0.72, 0.9, 0.16, table.concat(lines, "\n"), white).UITextSizeConstraint.MaxTextSize = 24
+		else
+			label(
+				0.72,
+				0.84,
+				0.14,
+				(best.new and "+2 Force • " or "Doublon +1 poussière • ") .. lore[best.id],
+				white
+			)
+		end
 	end)
 end
