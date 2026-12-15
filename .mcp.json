@@ -2,7 +2,21 @@
   "mcpServers": {
     "Roblox_Studio": {
       "command": "cmd.exe",
-      "args": ["/c", "%LOCALAPPDATA%\\Roblox\\mcp.bat"]
+      "args": [
+        "/c",
+        "%LOCALAPPDATA%\\Roblox\\mcp.bat"
+      ]
+    },
+    "weppy": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@weppy/roblox-mcp@latest"
+      ],
+      "env": {
+        "ENABLE_TELEMETRY": "false"
+      }
     }
   }
 }
