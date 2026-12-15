@@ -16,6 +16,6 @@ Sources : `docs/recherche/8_mecaniques_top30.md` (section 4), skills `roblox-bea
 | 3c | c6-vfx | Effets visuels : lancer, traînées, capsules, atterrissage (banques gratuites, crédits TIERS.md) | à faire |
 | 4 | c4-carnet | Carnet : silhouettes par planète, % de complétion, paliers récompensés | en cours |
 | 5 | c5-retour | Retour quotidien : 3 missions courtes, cadeau de présence, gains hors ligne plafonnés | en cours |
-| 6 | c6-pets | Compagnon d'orbite équipé (un bonus au choix), delta affiché avant équipement | à faire |
-| 7 | c7-renaissance | Saut quantique (renaissance) après la Lune, aperçu pertes et gains | à faire |
-| 8 | c8-social | Classement des records, lancement synchronisé entre amis | à faire |
+| 6 | c8-pets | Compagnon d'orbite équipé (un bonus au choix), delta affiché avant équipement | à faire |
+| 7 | c9-renaissance | Saut quantique (renaissance) après la Lune, aperçu pertes et gains | à faire |
+| 8 | c10-social | Classement des records, lancement synchronisé entre amis | à faire |
