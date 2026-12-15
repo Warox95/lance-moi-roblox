@@ -6,7 +6,7 @@ R=$(pwd); T=~/.rokit/bin
 for br in "$@"; do
   bash tools/chantier.sh "$br" "docs/jeux/lance-moi/chantiers/$br.txt"
   cd "$R/.worktrees/$br"
-  if [ "$(git rev-list --count origin/master..HEAD)" -gt 0 ] && $T/stylua --check src >/dev/null && $T/selene src >/dev/null && $T/rojo build -o "$R/build/$br.rbxl" >/dev/null; then
+  if [ "$(git rev-list --count origin/master..HEAD)" -gt 0 ] && { $T/stylua src; git commit -qam stylua 2>/dev/null; true; } && $T/selene src >/dev/null && $T/rojo build -o "$R/build/$br.rbxl" >/dev/null; then
     git push -q -u origin "$br"; cd "$R"
     git pull -q && git -c user.name=Claude -c user.email=noreply@anthropic.com merge -q --no-edit "$br" && git push -q origin master && echo "FUSIONNE $br" || { git merge --abort; echo "CONFLIT $br"; exit 1; }
   else echo "ECHEC $br (voir .worktrees/$br.log)"; cd "$R"; exit 1; fi
