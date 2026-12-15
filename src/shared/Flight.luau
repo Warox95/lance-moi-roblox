@@ -6,7 +6,7 @@ function Flight.apogee(power: number, quality: number, force: number?)
 	return (1 + 0.125 * math.log(1 + (force or 0) / 50)) * 420 * 1.28 ^ (power - 1) * (0.6 + 0.4 * quality)
 end
 function Flight.ascentTime(apogee: number)
-	return 8 + 4.5 * math.log(1 + apogee / 150)
+	return math.min(30, 8 + 4.5 * math.log(1 + apogee / 150))
 end
 function Flight.landingTime(plan: Plan)
 	return plan.tUp + 7.45
