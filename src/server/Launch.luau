@@ -2,7 +2,7 @@ local Shop = require(script.Parent.Shop)
 local shared = game:GetService("ReplicatedStorage").Shared
 local values = require(shared.Economy)
 local Flight = require(shared.Flight)
-local Loot = require(shared.Loot)
+local Boosts = require(shared.Boosts)
 local Layers = require(shared.Config.Layers)
 
 local Upgrades = require(shared.Config.Upgrades)
@@ -76,7 +76,7 @@ local function fragment(player, p, plan, i)
 	local coins = math.round(5 * 1.8 ^ (i - 1))
 	Progress.money(player, p, coins, "Fragment")
 	if rng:NextNumber() < 0.12 then
-		local entry = Drops.grant(p, Loot.roll(i, values.luck(p), rng))
+		local entry = Drops.roll(p, i, rng)
 		plan.discovery = plan.discovery or entry.new
 		table.insert(plan.group, entry)
 		Drops.show(events, player, entry, "Vol")
@@ -94,15 +94,19 @@ end
 local function step(player, plan, t, pos, side)
 	local p = Data.get(player)
 	local state = plan.state
-	local before = state.coins
+	local before, clovers = state.coins, state.clovers
 	local function grant(level)
-		local entry = Drops.grant(p, Loot.roll(level, values.luck(p), rng))
+		local entry = Drops.roll(p, level, rng)
 		plan.discovery = plan.discovery or entry.new
 		table.insert(plan.group, entry)
 		Drops.show(events, player, entry, "Vol")
 		Economy.push(player)
 	end
 	Course.advance(plan, state, t, pos, side, grant)
+	if state.clovers > clovers then
+		Boosts.add(p, "luck", state.clovers - clovers)
+		Economy.push(player)
+	end
 	local y = Flight.altitudeAt(plan, t)
 	local reached = layerAt(y)
 	for i = 2, reached do
@@ -111,7 +115,7 @@ local function step(player, plan, t, pos, side)
 		end
 	end
 	if t >= plan.landAt and not plan.top then
-		plan.top = Drops.grant(p, Loot.roll(plan.level, values.luck(p), rng))
+		plan.top = Drops.roll(p, plan.level, rng)
 		plan.discovery = plan.discovery or plan.top.new
 		if y > p.best then
 			require(script.Parent.Board).submit(player, y, events)
@@ -262,10 +266,29 @@ function Launch.start(remotes, listen)
 				for _, player in game.Players:GetPlayers() do
 					local p = Data.get(player)
 					if p then
-						local entry = Drops.grant(p, Loot.roll(layerAt(p.best), values.luck(p), rng))
+						local entry = Drops.roll(p, layerAt(p.best), rng)
 						Drops.show(events, player, entry, "Vol")
 						Economy.push(player)
 					end
+				end
+			end
+		end
+	end)
+	-- Étincelles dorées sur le personnage tant que le boost de chance dure (visibles par tous).
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			for _, player in game.Players:GetPlayers() do
+				local p, root = Data.get(player), rootOf(player)
+				local glow = root and root:FindFirstChild("Chance")
+				local lucky = p and Boosts.left(p, "luck") > 0
+				if root and lucky and not glow then
+					glow = Instance.new("Sparkles")
+					glow.Name = "Chance"
+					glow.SparkleColor = Color3.fromHex("FFD54A")
+					glow.Parent = root
+				elseif glow and not lucky then
+					glow:Destroy()
 				end
 			end
 		end

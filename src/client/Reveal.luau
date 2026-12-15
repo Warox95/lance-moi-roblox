@@ -11,7 +11,8 @@ local function describe(entry)
 	local item = items[entry.id]
 	local symbol = ({ "●", "◆", "★", "✦", "♛", "☀", "☄" })[rarities[item.rarity].index]
 	return string.format(
-		"%s • %s %s • %s\n%.1f $/s • %s",
+		"%s%s • %s %s • %s\n%.1f $/s • %s",
+		entry.luck and "🍀 Chance x" .. entry.luck .. " ! " or "",
 		item.name,
 		symbol,
 		item.rarity,
@@ -203,6 +204,21 @@ return function(screen, events)
 		gain.UITextSizeConstraint.MaxTextSize = 48
 		gain.TextStrokeTransparency = 0
 		pop(gain, 0.3, 0.45)
+		if best.luck then
+			local lucky = center(
+				box(
+					cover,
+					"TextLabel",
+					scale(0.5, 0.645),
+					UDim2.fromOffset(240, 44),
+					Ui.green,
+					"🍀 Chance x" .. best.luck .. " !"
+				)
+			)
+			lucky.UITextSizeConstraint.MaxTextSize = 32
+			lucky.Rotation = 4
+			task.delay(0.25, pop, lucky, 1.6, 0.35)
+		end
 		local anyNew = false
 		for _, entry in entries do
 			anyNew = anyNew or entry.new == true

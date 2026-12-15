@@ -49,6 +49,21 @@ function Course.build(plan, rng)
 			end
 		end
 	end
+	-- Trèfles au-dessus des planètes survolées (même position que dans FlightController), au moins un par vol.
+	local cruise = plan.landAt - Flight.takeoff
+	local clovers = {}
+	for i, layer in Layers do
+		if layer.land and i > 2 and i < plan.level then
+			local u = (layer.startY - Flight.height) / (plan.apogee - Flight.height)
+			table.insert(clovers, Flight.takeoff + cruise * math.clamp(u, 0.25, 0.8))
+		end
+	end
+	if #clovers == 0 then
+		clovers[1] = Flight.takeoff + cruise * 0.55
+	end
+	for i, t in clovers do
+		add("clover", t, path(t) + (i % 2 == 0 and -12 or 12), nil, i % 2 == 0 and 20 or -20)
+	end
 	for i = 1, math.floor((last - first) / 0.6) do
 		local t = first + (i - 1) * 0.6
 		local shape = i % 4
@@ -91,6 +106,7 @@ function Course.new()
 		bonuses = {},
 		hits = 0,
 		blocks = 0,
+		clovers = 0,
 	}
 end
 
@@ -152,6 +168,8 @@ function Course.advance(plan, s, t, target, targetSide, grant)
 				end
 			elseif k == "capsule" then
 				grant(level)
+			elseif k == "clover" then
+				s.clovers += 1
 			else
 				table.insert(s.bonuses, Course.names[k])
 				if k == "magnet" then

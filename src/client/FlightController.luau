@@ -239,6 +239,10 @@ function Controller.start(remotes, hud)
 			if nextState.blocks > state.blocks then
 				hud.toast("Bouclier • protégé !")
 			end
+			if nextState.clovers > state.clovers then
+				hud.toast("🍀 Chance x2 • +60 s !")
+				fx.sound("capsule")
+			end
 			if nextState.hits > state.hits then
 				hud.toast("Impact • combo perdu")
 			end

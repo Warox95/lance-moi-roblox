@@ -15,6 +15,15 @@ function Drops.grant(p, id)
 	entry.rate = require(config.Parent.Economy).rate(id, p)
 	return entry
 end
+-- Tirage d'une créature de la couche, avec la chance du joueur et son boost trèfle actif.
+function Drops.roll(p, layer, rng)
+	local shared = config.Parent
+	local boost = require(shared.Boosts).mult(p, "luck")
+	local entry =
+		Drops.grant(p, require(shared.Loot).roll(layer, require(shared.Economy).luck(p), rng, boost))
+	entry.luck = boost > 1 and boost or nil
+	return entry
+end
 function Drops.show(events, player, entry, kind)
 	local item = items[entry.id]
 	local rarity = rarities[item.rarity]
