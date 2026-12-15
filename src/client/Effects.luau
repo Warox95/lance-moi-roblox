@@ -4,7 +4,10 @@ local run = game:GetService("RunService")
 local config = game.ReplicatedStorage.Shared.Config
 local sounds = require(config.Sounds)
 local layers = require(config.Layers)
+local rarities = require(config.Rarities)
+local vfx = require(config.Vfx)
 local me = game.Players.LocalPlayer
+local white = Color3.new(1, 1, 1)
 local fx = {}
 function fx.sound(key, index, speed)
 	local entry = if index then sounds[key][index] else sounds[key]
@@ -43,6 +46,136 @@ local function anchor(pos)
 	debris:AddItem(p, 2)
 	return p
 end
+-- Point d'attache d'une rafale dans le Terrain (rien à streamer, détruit après la plus longue vie).
+local function spot(pos, life)
+	local a = Instance.new("Attachment")
+	a.Position = pos
+	a.Parent = workspace.Terrain
+	debris:AddItem(a, life or 2)
+	return a
+end
+-- Rafale ponctuelle (Rate = 0). « kenney » : flipbook uploadé s'il existe, sinon texture intégrée.
+local function emit(parent, count, props, kenney)
+	local e = Instance.new("ParticleEmitter")
+	e.Rate = 0
+	e.LightEmission = 1
+	e.LightInfluence = 0
+	for key, value in props do
+		e[key] = value
+	end
+	local slot = kenney and vfx.kenney[kenney]
+	if slot and slot.id ~= "" then
+		e.Texture = slot.id
+		e.FlipbookLayout = slot.grid
+		e.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
+	end
+	e.Parent = parent
+	e:Emit(count)
+	return e
+end
+local function colors(a, b)
+	return ColorSequence.new(a, b or a)
+end
+local fade = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1) })
+-- Onde de choc à plat sur le sol + disque néon qui s'élargit.
+function fx.shock(pos, color, size)
+	emit(spot(pos), 1, {
+		Texture = vfx.shockwave,
+		Color = colors(color),
+		Orientation = Enum.ParticleOrientation.VelocityPerpendicular,
+		EmissionDirection = Enum.NormalId.Top,
+		Speed = NumberRange.new(0.01),
+		Lifetime = NumberRange.new(0.5),
+		Size = NumberSequence.new(2, size),
+		Transparency = fade,
+	})
+	local wave = anchor(pos + Vector3.yAxis * 0.1)
+	wave.Shape = Enum.PartType.Cylinder
+	wave.CFrame *= CFrame.Angles(0, 0, math.pi / 2)
+	wave.Material = Enum.Material.Neon
+	wave.Color = color
+	wave.Size = Vector3.new(0.15, 3, 3)
+	wave.Transparency = 0.2
+	fx.tween(wave, 0.5, { Size = Vector3.new(0.15, size, size), Transparency = 1 })
+end
+-- Poussière qui roule en anneau au ras du sol.
+function fx.dust(pos, color, count)
+	emit(spot(pos), count, {
+		Texture = vfx.smoke,
+		LightEmission = 0,
+		Color = colors(white, color),
+		EmissionDirection = Enum.NormalId.Top,
+		SpreadAngle = Vector2.new(88, 88),
+		Speed = NumberRange.new(12, 22),
+		Drag = 4,
+		Lifetime = NumberRange.new(0.5, 0.9),
+		Size = NumberSequence.new(2.6, 4.5),
+		Transparency = NumberSequence.new(0.2, 1),
+		Rotation = NumberRange.new(0, 360),
+		RotSpeed = NumberRange.new(-90, 90),
+	}, "puff")
+end
+-- Étincelles lumineuses (gerbe vers le haut si « up »).
+function fx.sparks(pos, color, count, up)
+	emit(spot(pos), count, {
+		Texture = vfx.sparkle,
+		Color = colors(white, color),
+		Brightness = 4,
+		EmissionDirection = Enum.NormalId.Top,
+		SpreadAngle = Vector2.one * (up and 35 or 180),
+		Speed = NumberRange.new(14, 34),
+		Drag = 2,
+		Acceleration = -Vector3.yAxis * 25,
+		Lifetime = NumberRange.new(0.4, 0.9),
+		Size = NumberSequence.new(1.2, 0),
+	}, "star")
+end
+-- Flash blanc bref au centre d'un impact.
+function fx.flash(pos, color, size)
+	emit(spot(pos), 2, {
+		Texture = vfx.core,
+		Color = colors(white, color),
+		Brightness = 3,
+		Speed = NumberRange.new(0),
+		Lifetime = NumberRange.new(0.25),
+		Size = NumberSequence.new(size, size * 1.6),
+		Transparency = NumberSequence.new(0, 1),
+	}, "explosion")
+end
+-- Colonne de lumière (Beam) qui monte puis s'amincit : rareté haute.
+function fx.pillar(pos, color, height, time)
+	local a, b = spot(pos, time + 0.2), spot(pos + Vector3.yAxis * height, time + 0.2)
+	local beam = Instance.new("Beam")
+	beam.Attachment0, beam.Attachment1 = a, b
+	beam.Color = colors(color)
+	beam.LightEmission = 1
+	beam.FaceCamera = true
+	beam.Segments = 1
+	beam.Width0, beam.Width1 = 5, 1
+	beam.Transparency = NumberSequence.new(0.1, 1)
+	beam.Parent = a
+	fx.tween(beam, time, { Width0 = 0, Width1 = 0 }, Enum.EasingStyle.Quad)
+end
+-- Atterrissage : impact, poussière, anneau.
+function fx.impact(pos, color)
+	local n = vfx.budget.landing
+	fx.flash(pos + Vector3.yAxis, color, 6)
+	fx.shock(pos, color, 26)
+	fx.dust(pos, color, math.floor(n * 0.5))
+	fx.sparks(pos + Vector3.yAxis, color, math.floor(n * 0.5), false)
+end
+-- Éclat de capsule : plus la rareté est haute, plus c'est gros (faisceau dès Rare, onde dès Légendaire).
+function fx.capsule(pos, rarityName)
+	local r = rarities[rarityName] or rarities["Commun"]
+	fx.flash(pos, r.color, 4 + r.index)
+	fx.sparks(pos, r.color, math.min(vfx.budget.capsule, 12 + 7 * r.index), r.index < 3)
+	if r.index >= 3 then
+		fx.pillar(pos - Vector3.yAxis * 2, r.color, 20 + 8 * r.index, 0.6 + 0.2 * r.index)
+	end
+	if r.index >= 5 then
+		fx.shock(pos - Vector3.yAxis * 2, r.color, 20 + 4 * r.index)
+	end
+end
 local function money(amount, pos)
 	local bubble = Instance.new("BillboardGui")
 	bubble.AlwaysOnTop = true
@@ -61,50 +194,59 @@ local function money(amount, pos)
 	fx.tween(bubble, 0.7, { Size = UDim2.fromOffset(108, 34), StudsOffset = Vector3.yAxis * 3 })
 	task.delay(0.42, fx.tween, label, 0.4, { TextTransparency = 1, TextStrokeTransparency = 1 })
 end
-local function burst(pos, fire)
-	local emitter = Instance.new("ParticleEmitter")
-	emitter.Texture = fire and "rbxasset://textures/particles/sparkles_main.dds"
-		or "rbxasset://textures/particles/smoke_main.dds"
-	emitter.Color = if fire
-		then ColorSequence.new(Color3.fromRGB(255, 210, 65), Color3.fromRGB(255, 70, 178))
-		else ColorSequence.new(Color3.fromRGB(207, 187, 154))
-	emitter.Lifetime = NumberRange.new(0.4, 1)
-	emitter.Speed = NumberRange.new(7, fire and 27 or 12)
-	emitter.SpreadAngle = Vector2.one * (fire and 180 or 85)
-	emitter.Acceleration = -Vector3.yAxis * 14
-	emitter.Size = NumberSequence.new(fire and 1 or 3, 0)
-	emitter.Rate = 0
-	emitter.Parent = anchor(pos)
-	emitter:Emit(fire and 64 or 18)
+local gold, pink, mint =
+	Color3.fromRGB(255, 210, 65), Color3.fromRGB(255, 70, 178), Color3.fromRGB(97, 255, 221)
+-- Ancien point d'entrée : « fire » = gerbe de fête, sinon impact au sol.
+function fx.burst(pos, fire)
+	if fire then
+		fx.sparks(pos, gold, 36, true)
+		fx.sparks(pos, pink, 20, false)
+	else
+		fx.impact(pos, Color3.fromRGB(207, 187, 154))
+	end
 end
-fx.burst = burst
 local function launch(player, pos, duration)
-	local wave = anchor(pos - Vector3.yAxis * 2.85)
-	wave.Shape = Enum.PartType.Cylinder
-	wave.CFrame *= CFrame.Angles(0, 0, math.pi / 2)
-	wave.Material = Enum.Material.Neon
-	wave.Color = Color3.fromRGB(97, 255, 221)
-	wave.Size = Vector3.new(0.15, 3, 3)
-	wave.Transparency = 0.18
-	fx.tween(wave, 0.52, { Size = Vector3.new(0.15, 33, 33), Transparency = 1 })
+	local ground = pos - Vector3.yAxis * 2.85
+	local n = vfx.budget.launch
+	fx.flash(pos, mint, 7)
+	fx.shock(ground, mint, 36)
+	fx.dust(ground, Color3.fromRGB(207, 187, 154), math.floor(n * 0.4))
+	fx.sparks(pos, gold, math.floor(n * 0.6), true)
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	if not root then
 		return
 	end
 	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
-	a.Position = Vector3.xAxis
-	b.Position = -Vector3.xAxis
+	a.Position = Vector3.xAxis * 1.4
+	b.Position = -Vector3.xAxis * 1.4
 	a.Parent = root
 	b.Parent = root
 	debris:AddItem(a, duration)
 	debris:AddItem(b, duration)
+	-- Traînée néon, couleur de la planète traversée.
 	local trail = Instance.new("Trail")
 	trail.Attachment0 = a
 	trail.Attachment1 = b
-	trail.Lifetime = 0.32
+	trail.Lifetime = 0.5
 	trail.LightEmission = 1
+	trail.LightInfluence = 0
+	trail.Brightness = 2
 	trail.WidthScale = NumberSequence.new(1, 0)
+	trail.Transparency = NumberSequence.new(0, 1)
+	local slot = vfx.kenney.trace
+	if slot.id ~= "" then
+		trail.Texture = slot.id
+	end
 	trail.Parent = a
+	local stars = Instance.new("ParticleEmitter")
+	stars.Texture = vfx.sparkle
+	stars.LightEmission = 1
+	stars.Rate = vfx.budget.trail
+	stars.Speed = NumberRange.new(1, 4)
+	stars.SpreadAngle = Vector2.one * 180
+	stars.Lifetime = NumberRange.new(0.5, 0.9)
+	stars.Size = NumberSequence.new(0.9, 0)
+	stars.Parent = b
 	local lines = Instance.new("ParticleEmitter")
 	lines.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 	lines.Squash = NumberSequence.new(-0.88)
@@ -128,7 +270,9 @@ local function launch(player, pos, duration)
 		end
 		if i ~= last then
 			last = i
-			trail.Color = ColorSequence.new(layers[i].skyColor:Lerp(Color3.new(1, 1, 1), 0.38))
+			local accent = layers[i].accent
+			trail.Color = colors(white:Lerp(accent, 0.4), accent)
+			stars.Color = colors(white, accent)
 		end
 	end)
 end
@@ -140,9 +284,9 @@ function fx.start(events)
 				fx.sound("launch")
 			end
 		elseif kind == "landing" then
-			burst(pos - Vector3.yAxis * 3, false)
+			fx.burst(pos - Vector3.yAxis * 3, false)
 			if extra then
-				burst(pos + Vector3.yAxis * 7, true)
+				fx.burst(pos + Vector3.yAxis * 7, true)
 			end
 			if value == me then
 				fx.sound("landing")

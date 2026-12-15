@@ -249,7 +249,7 @@ function Controller.start(remotes, hud)
 			state = nextState
 			if state.summit then
 				local found = items[state.summit]
-				item.name, item.color = found.name, found.color
+				item.name, item.color, item.rarity = found.name, found.color, found.rarity
 			end
 			if state.done then
 				finishAt = os.clock() + 2.6

@@ -158,24 +158,13 @@ return function(parent, layer, origin, item)
 			if age >= 0 then
 				hit = true
 				fx.sound("landing")
-				local wave = disc(scene, impact * cf(0, 0.12, 0), 2, 0.14, layer.accent, mat.Neon)
-				fx.tween(wave, 0.55, { Size = v(0.14, 22, 22), Transparency = 1 })
-				local dust = Instance.new("ParticleEmitter")
-				dust.Texture = "rbxasset://textures/particles/smoke_main.dds"
-				dust.Rate = 0
-				dust.EmissionDirection = Enum.NormalId.Right
-				dust.SpreadAngle = Vector2.one * 85
-				dust.Lifetime = NumberRange.new(0.3, 0.65)
-				dust.Speed = NumberRange.new(7, 16)
-				dust.Size = NumberSequence.new(2.4, 0)
-				dust.Color = ColorSequence.new(white, layer.accent)
-				dust.Parent = wave
-				dust:Emit(28)
+				fx.impact(impact.Position, layer.accent)
 			end
 		end
 		if elapsed >= 1.25 and not opened and item.color then
 			opened = true
 			fx.sound("capsule")
+			fx.capsule(impact.Position + v(0, 2, 0), item.rarity)
 			for _, piece in pod:GetChildren() do
 				fx.tween(piece, 0.32, {
 					Position = piece.Position + v(0, piece.Shape == ball and 5 or -1.5, 0),

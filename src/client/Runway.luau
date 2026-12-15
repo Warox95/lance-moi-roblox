@@ -1,6 +1,7 @@
 local shared = game.ReplicatedStorage.Shared
 local Course = require(shared.Course)
 local Flight = require(shared.Flight)
+local Vfx = require(shared.Config.Vfx)
 local colors = {
 	magnet = "36F9EE",
 	double = "FFAC29",
@@ -123,6 +124,20 @@ local function spawnObject(folder, o, plan)
 		light.Brightness = 3
 		light.Parent = body
 	end
+	if k == "coin" or k == "capsule" or k == "clover" then
+		-- Objets à ramasser : quelques étincelles autour (très peu par seconde, mobile).
+		body:SetAttribute("Base", body.Size)
+		local glint = Instance.new("ParticleEmitter")
+		glint.Texture = Vfx.sparkle
+		glint.Color = ColorSequence.new(Color3.new(1, 1, 1), color)
+		glint.LightEmission = 1
+		glint.Rate = k == "coin" and 2 or 6
+		glint.Speed = NumberRange.new(1, 3)
+		glint.SpreadAngle = Vector2.one * 180
+		glint.Lifetime = NumberRange.new(0.4, 0.7)
+		glint.Size = NumberSequence.new(1, 0)
+		glint.Parent = body
+	end
 	return body
 end
 
@@ -167,6 +182,10 @@ return function(folder, plan, start)
 				center = pos:Lerp(center, left / 0.28)
 			end
 			body.CFrame = CFrame.new(center)
+			local base = body:GetAttribute("Base")
+			if base then
+				body.Size = base * (1 + 0.14 * math.sin(9 * t + i))
+			end
 			if o.kind == "coin" then
 				body.CFrame *= CFrame.Angles(0, math.pi / 2 + 0.65 * math.sin(5 * t + i), 0)
 			elseif o.kind == "clover" then
