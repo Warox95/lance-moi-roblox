@@ -20,6 +20,17 @@ local weather = {
 	{ 21, 0.29, 2, "FF77DF", 1.4, spark },
 }
 assert(#weather == #Layers, "Ambiance manquante")
+-- Astre de fond par couche : corps, halo, anneau, lune (false = aucun, ciel de jour).
+local astres = {
+	false,
+	false,
+	{ "2B3F8C", "49FFBE", nil, "E8F4FF" },
+	{ "3A7BFF", "9BE9FF", nil, "C8CCD8" },
+	{ "FFC4E8", "FFFFFF", nil, "C9F4FF" },
+	{ "FF5A1F", "FFB347", nil, nil },
+	{ "7FE8FF", "DFFFFF", "FFFFFF", "B5C7FF" },
+	{ "FF7FD0", "FFD1F0", "FFE36B", "7FFFD8" },
+}
 
 local function part(parent, name, size)
 	local p = Instance.new("Part")
@@ -122,12 +133,22 @@ return function()
 	atmosphere.Parent = Lighting
 	local sky = Lighting:FindFirstChildOfClass("Sky") or Instance.new("Sky")
 	sky.Parent = Lighting
+	-- Rendu saturé et lumineux façon simulateurs du top.
 	local tint = Instance.new("ColorCorrectionEffect")
+	tint.Saturation = 0.28
+	tint.Contrast = 0.1
+	tint.Brightness = 0.03
 	tint.Parent = Lighting
 	local bloom = Instance.new("BloomEffect")
 	bloom.Parent = Lighting
-	bloom.Size = 32
-	bloom.Threshold = 1.15
+	bloom.Size = 28
+	bloom.Threshold = 1.05
+	local rays = Instance.new("SunRaysEffect")
+	rays.Intensity = 0.08
+	rays.Spread = 0.7
+	rays.Parent = Lighting
+	Lighting.Brightness = 3
+	Lighting.ColorShift_Top = Color3.fromRGB(255, 236, 200)
 	local folder = Instance.new("Folder")
 	folder.Parent = workspace
 	folder.Name = "Atmosphères"
@@ -167,6 +188,17 @@ return function()
 	burst.Parent = source
 	local scenery = Instance.new("Folder")
 	scenery.Parent = folder
+	-- Astre lointain propre à chaque couche (suit le joueur : paraît à l'infini).
+	local astre = part(folder, "Astre", Vector3.one * 150)
+	astre.Shape = Enum.PartType.Ball
+	astre.Material = Enum.Material.SmoothPlastic
+	local halo = part(folder, "Halo", Vector3.one * 168)
+	halo.Shape = Enum.PartType.Ball
+	local band = part(folder, "Anneau", vec(1.5, 330, 330))
+	band.Shape = Enum.PartType.Cylinder
+	local moon = part(folder, "Lune", Vector3.one * 34)
+	moon.Shape = Enum.PartType.Ball
+	moon.Material = Enum.Material.SmoothPlastic
 	local last, ambient
 	local age = 1
 	return function(y, pos, origin, dt)
@@ -218,22 +250,59 @@ return function()
 				end
 			end
 			scenery:ClearAllChildren()
-			if i == 2 or i == 3 or i == 4 or i == 8 then
-				for k = 1, 24 do
-					local cloud = i == 2 or i == 8
-					local p = part(
-						scenery,
-						layer.name,
-						cloud and vec(65, 23, 42) or i == 3 and vec(40, 84, 1) or vec(4, 6, 5)
-					)
-					if cloud then
-						p.Shape = Enum.PartType.Ball
-					end
-					p.Color = layer.accent:Lerp(i == 3 and violet or white, k % 6 / 6)
-					p.Transparency = cloud and 0.45 or i == 3 and 0.48 or 0.1
-					if i == 4 then
-						p.Material = Enum.Material.Slate
-					end
+			-- Objets reconnaissables de la couche : ballons, nuages, voiles d'aurore, débris,
+			-- guimauves, météores, éclats de glace, nuages bonbon.
+			for k = 1, 24 do
+				local cloud = i == 2 or i == 8
+				local p = part(
+					scenery,
+					layer.name,
+					cloud and vec(65, 23, 42)
+						or i == 3 and vec(40, 84, 1)
+						or i == 1 and Vector3.one * 7
+						or i == 5 and vec(6, 7, 7)
+						or i == 6 and Vector3.one * (4 + k % 4)
+						or i == 7 and vec(3, 11, 3)
+						or vec(4, 6, 5)
+				)
+				if cloud or i == 1 or i == 6 then
+					p.Shape = Enum.PartType.Ball
+				elseif i == 5 then
+					p.Shape = Enum.PartType.Cylinder
+				end
+				p.Color = layer.accent:Lerp(i == 3 and violet or white, k % 6 / 6)
+				p.Transparency = cloud and 0.45 or i == 3 and 0.48 or i == 7 and 0.25 or i == 4 and 0.1 or 0
+				if i == 1 then
+					p.Color = Color3.fromHSV(k % 8 / 8, 0.62, 1)
+					p.Material = Enum.Material.SmoothPlastic
+				elseif i == 4 then
+					p.Material = Enum.Material.Slate
+				elseif i == 5 then
+					p.Color = k % 2 == 0 and white or Color3.fromHex("FFC2E2")
+					p.Material = Enum.Material.SmoothPlastic
+				elseif i == 6 then
+					p.Color = k % 3 == 0 and Color3.fromHex("FFD34A") or layer.accent
+				elseif i == 7 then
+					p.Material = Enum.Material.Ice
+				end
+			end
+			local look = astres[i]
+			for _, p in { astre, halo, band, moon } do
+				p.Transparency = 1
+			end
+			if look then
+				astre.Color = Color3.fromHex(look[1])
+				astre.Material = i == 6 and Enum.Material.Neon or Enum.Material.SmoothPlastic
+				astre.Transparency = 0
+				halo.Color = Color3.fromHex(look[2])
+				halo.Transparency = 0.78
+				if look[3] then
+					band.Color = Color3.fromHex(look[3])
+					band.Transparency = 0.45
+				end
+				if look[4] then
+					moon.Color = Color3.fromHex(look[4])
+					moon.Transparency = 0
 				end
 			end
 		end
@@ -260,11 +329,22 @@ return function()
 		local now = os.clock()
 		for k, p in scenery:GetChildren() do
 			local a = k * math.pi / 12 + now * 0.04
-			local h = i == 3 and math.sin(a * 3 + now) * 18 or (k * 73 - y - now * 9) % 240 - 120
+			local h = i == 3 and math.sin(a * 3 + now) * 18
+				or i == 1 and 25 + (k * 73 - y + now * 6) % 200 -- les ballons montent
+				or i == 6 and (k * 73 - y - now * 45) % 240 - 120 -- les météores tombent vite
+				or (k * 73 - y - now * 9) % 240 - 120
+			local spin = (i == 4 or i == 5 or i == 7) and a * (1 + k % 3) or 0
 			p.CFrame = CFrame.new(pos)
 				* CFrame.Angles(0, a, 0)
-				* CFrame.new(0, h, 140)
-				* CFrame.Angles(0, 0, i == 3 and 0.32 or i == 4 and a or 0)
+				* CFrame.new(0, h, i == 1 and 170 or 140)
+				* CFrame.Angles(spin * 0.7, 0, i == 3 and 0.32 or spin)
+		end
+		if astres[i] then
+			local far = CFrame.new(pos + vec(330, 120, -220))
+			astre.CFrame = far
+			halo.CFrame = far
+			band.CFrame = far * CFrame.Angles(0.35, 0, math.pi / 2 - 0.3)
+			moon.CFrame = far * CFrame.new(-170, 85, 60)
 		end
 		age += dt
 		return origin and 0.105 * math.sin(math.pi * math.min(age / 0.8, 1)) or 0
