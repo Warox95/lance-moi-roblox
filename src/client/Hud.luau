@@ -346,6 +346,7 @@ function Hud.start(remotes)
 				)
 				name.TextColor3 = Rarities[item.rarity].color
 				local place = box(line, "TextButton", scale(0.54, 0.08), scale(0.21, 0.84), blue, "Poser")
+				place.Name = "Poser"
 				local slot, rate = Economy.weakest(state)
 				local delta = Economy.rate(id, state) - rate
 				if slot then
@@ -591,12 +592,20 @@ function Hud.start(remotes)
 		record = pointer("Record", -1, Color3.new(1, 1, 1))
 		forecast = pointer("Prochain lancer", 1, gold)
 	end
+	-- Panneau ouvert : la flèche passe du bouton rond au bouton à toucher dedans.
 	guide = require(script.Parent:WaitForChild("Tutorial"))(screen, {
 		launch = launch,
 		train = controls:FindFirstChild("Entrainer"),
-		collection = collection,
-		upgrades = upgrades,
-	})
+		collection = function()
+			return menu == "collection" and list:FindFirstChild("Poser", true) or collection
+		end,
+		upgrades = function()
+			return menu == "upgrades" and powerButton or upgrades
+		end,
+	}, function()
+		return flying
+	end)
+	local home
 	local pickup = center(box(screen, "TextButton", scale(0.5, 0.76), offset(232, 46), gold, "Ramasser"))
 	pickup.TextColor3 = ink
 	pickup.Visible = false
@@ -610,13 +619,13 @@ function Hud.start(remotes)
 			forecast(Flight.apogee(state.power, 1, force))
 		end
 		previews()
-		guide(state)
+		guide(state, home)
 		if state.launches == 0 then
 			hint.Text = text.tutorial_tap_hold[1]
-		elseif reps < 3 then
-			hint.Text = "Maintiens • Flexions " .. reps .. "/3 → +25 Force"
 		elseif not next(state.placed) and next(state.inv) then
 			hint.Text = text.tutorial_place_on_pedestal[1]
+		elseif reps < 3 then
+			hint.Text = "Maintiens • Flexions " .. reps .. "/3 → +25 Force"
 		else
 			local target
 			for _, layer in Layers do
@@ -644,6 +653,7 @@ function Hud.start(remotes)
 	end
 	remotes.State.OnClientEvent:Connect(function(profile, origin)
 		training(profile, origin)
+		home = origin or home
 		if origin and not record then
 			createGauge(origin)
 		end
