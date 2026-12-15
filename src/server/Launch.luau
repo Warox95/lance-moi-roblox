@@ -42,11 +42,11 @@ local function launch(player, quality, bonus)
 		quality = quality,
 		origin = Plots.origin(player),
 		apogee = height,
-		tUp = Flight.ascentTime(height),
+		level = Flight.destination(height),
 		pickups = {},
 		radius = Upgrades.magnet.radius(p.magnet) + 2 * values.count(p, "magnet"),
 	}
-	plan.landAt = Flight.landingTime(plan)
+	plan.landAt = Flight.landingTime(plan.level)
 	plan.total = plan.landAt + Flight.destinationTime
 	Course.build(plan, rng)
 	Progress.step(player, p, 2)
@@ -91,7 +91,7 @@ local function fragment(player, p, plan, i)
 	events.Toast:FireClient(player, "Fragment • " .. layer.name .. " +" .. coins .. " $")
 end
 
-local function step(player, plan, t, pos, turbo)
+local function step(player, plan, t, pos)
 	local p = Data.get(player)
 	local state = plan.state
 	local before = state.coins
@@ -103,16 +103,16 @@ local function step(player, plan, t, pos, turbo)
 		Drops.show(events, player, entry, "Vol")
 		Economy.push(player)
 	end
-	Course.advance(plan, state, t, pos, turbo, grant)
-	local y = Flight.altitudeAt(plan, math.min(t, plan.tUp))
+	Course.advance(plan, state, t, pos, grant)
+	local y = Flight.altitudeAt(plan, t)
 	local reached = layerAt(y)
 	for i = 2, reached do
 		if not plan.fragments[i] then
 			fragment(player, p, plan, i)
 		end
 	end
-	if t >= plan.tUp and not plan.top then
-		plan.top = Drops.grant(p, Loot.roll(reached, values.luck(p), rng))
+	if t >= plan.landAt and not plan.top then
+		plan.top = Drops.grant(p, Loot.roll(plan.level, values.luck(p), rng))
 		plan.discovery = plan.discovery or plan.top.new
 		if y > p.best then
 			require(script.Parent.Board).submit(player, y, events)
@@ -123,7 +123,7 @@ local function step(player, plan, t, pos, turbo)
 		if reached >= 3 then
 			Progress.step(player, p, 6)
 		end
-		if reached >= 5 then
+		if plan.level >= 5 then
 			p.moon = true
 		end
 		state.summit = plan.top.id
@@ -133,20 +133,21 @@ local function step(player, plan, t, pos, turbo)
 		plan.revealed = true
 		Drops.show(events, player, plan.top, "Vol")
 	end
-	-- Dix pièces/s à ×5 avec bonus et couches (~×1,3) donnent environ 46 s de revenu.
-	local amount = math.min(plan.cap, math.floor(plan.cap * state.score / (85 * plan.landAt))) - state.paid
+	-- Dix pièces/s à ×5 avec bonus et couches (~×1,3) pendant le vol horizontal donnent le plafond.
+	local cruise = plan.landAt - Flight.takeoff
+	local amount = math.min(plan.cap, math.floor(plan.cap * state.score / (85 * cruise))) - state.paid
 	if amount > 0 then
 		state.paid += amount
 		Progress.money(player, p, amount, "Orbs")
 		Economy.push(player)
 	end
 	if state.coins > before and amount > 0 then
-		events.Effect:FireClient(player, "coin", amount, plan.origin + state.pos + Vector3.yAxis * y)
+		events.Effect:FireClient(player, "coin", amount, plan.origin)
 	end
-	state.jumpAt = plan.jumpAt
 	if t >= plan.total then
 		state.done = true
 		state.height = y
+		state.place = Layers[plan.level].name
 		state.record = p.best
 		state.newRecord = y > plan.previous
 		state.drops = #plan.group + 1
@@ -213,10 +214,9 @@ local function collect(player, batch)
 	local now = workspace:GetServerTimeNow() - plan.start
 	if
 		typeof(t) ~= "number"
-		or typeof(pos) ~= "Vector3"
+		or typeof(pos) ~= "number"
 		or not (
-			pos.Magnitude <= 80.01
-			and pos.Y == 0
+			math.abs(pos) <= Flight.lane
 			and t > plan.state.time
 			and t <= now + 0.03
 			and t >= now - 0.45
@@ -225,7 +225,7 @@ local function collect(player, batch)
 	then
 		return
 	end
-	step(player, plan, t, pos, batch.turbo == true)
+	step(player, plan, t, pos)
 end
 local gear = require(shared.Config.Gear)
 local lastTap, auto = {}, {}
@@ -361,7 +361,7 @@ function Launch.start(remotes, listen)
 			if not Data.get(player) or not rootOf(player) or player.Character ~= plan.character then
 				flights[player] = nil
 			elseif elapsed >= plan.total + 0.15 or elapsed - plan.state.time > 0.5 then
-				step(player, plan, math.min(plan.total, elapsed - 0.15), plan.state.pos, false)
+				step(player, plan, math.min(plan.total, elapsed - 0.15), plan.state.pos)
 			end
 		end
 	end)

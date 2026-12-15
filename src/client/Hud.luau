@@ -117,7 +117,7 @@ function Hud.start(remotes)
 	local collection = box(screen, "TextButton", offset(6, 44), offset(112, 38), blue, "Collection")
 	local upgrades =
 		box(screen, "TextButton", offset(6, 87), offset(112, 38), blue, text.panel_upgrade_title[1])
-	local altitude = box(screen, "TextLabel", UDim2.new(1, -119, 0, 5), offset(113, 34), ink, "0 m")
+	local altitude = box(screen, "TextLabel", UDim2.new(1, -119, 0, 5), offset(113, 34), ink, "0 ⚡")
 	local nextLayer = box(screen, "TextLabel", UDim2.new(1, -119, 0, 41), offset(113, 20), slate, "")
 	nextLayer.TextWrapped = true
 	local rail = box(screen, "Frame", UDim2.new(1, -14, 0, 162), UDim2.new(0, 7, 0.64, -152), ink)
@@ -146,14 +146,14 @@ function Hud.start(remotes)
 		tick.TextWrapped = true
 	end
 	function api.altitude(y)
-		altitude.Text = math.floor(y * 10) .. " m"
+		altitude.Text = math.floor(y * 10) .. " ⚡"
 		local i = 1
 		while Layers[i + 1] and Layers[i + 1].startY <= y do
 			i += 1
 		end
 		local following = Layers[i + 1]
 		nextLayer.Text = following
-				and (following.name .. " +" .. math.ceil((following.startY - y) * 10) .. " m")
+				and (following.name .. " +" .. math.ceil((following.startY - y) * 10) .. " ⚡")
 			or Layers[i].name
 		marker.Position = scale(0.5, 1 - fraction(y))
 	end
@@ -237,7 +237,7 @@ function Hud.start(remotes)
 		local power, force = state.power, state.force
 		if powerButton then
 			powerButton.Text = string.format(
-				"%d $ • +%.0f m",
+				"%d $ • +%.0f ⚡",
 				Upgrades.power.cost(power),
 				10 * (Flight.apogee(power + 1, 1, force) - Flight.apogee(power, 1, force))
 			)
@@ -518,8 +518,6 @@ function Hud.start(remotes)
 	combo.UITextSizeConstraint.MaxTextSize = 28
 	local buffs = box(screen, "TextLabel", offset(6, 94), offset(112, 44), slate, "")
 	buffs.TextWrapped = true
-	local turbo = box(screen, "TextButton", UDim2.new(1, -290, 1, -120), offset(105, 52), blue, "TURBO")
-	turbo.Name = "Turbo"
 	local recap = center(box(screen, "TextLabel", scale(0.5, 0.5), scale(0.74, 0.42), ink, ""))
 	recap.Name = "BilanVol"
 	recap.TextWrapped = true
@@ -528,10 +526,8 @@ function Hud.start(remotes)
 	recap.Visible = false
 	combo.Visible = false
 	buffs.Visible = false
-	turbo.Visible = false
-	api.turbo = turbo.Activated
 	local coins = 0
-	function api.race(run, t, layer)
+	function api.race(run, t)
 		if run.coins > coins then
 			fx.sound("coin", nil, 1 + 0.12 * (run.combo - 1))
 		end
@@ -548,14 +544,13 @@ function Hud.start(remotes)
 			table.insert(active, "Bouclier")
 		end
 		buffs.Text = #active > 0 and table.concat(active, "  ") or ("+" .. run.paid .. " $")
-		turbo.Text = run.used[tostring(layer)] and "ÉPUISÉ" or "TURBO"
-		turbo.BackgroundColor3 = run.used[tostring(layer)] and slate or blue
 	end
 	function api.recap(s)
 		recap.Text = string.format(
-			"%s   •   %d m    |    Record %d m\n%d pièces   +%d $   •   Combo max ×%d\n%d trouvailles   •   %d bonus\n%s",
+			"%s   •   Puissance %d  →  %s    |    Record %d\n%d pièces   +%d $   •   Combo max ×%d\n%d trouvailles   •   %d bonus\n%s",
 			s.newRecord and "NOUVEAU RECORD" or "ATTERRISSAGE",
 			s.height * 10,
+			s.place,
 			s.record * 10,
 			s.coins,
 			s.paid,
@@ -567,7 +562,6 @@ function Hud.start(remotes)
 		recap.Visible = true
 		combo.Visible = false
 		buffs.Visible = false
-		turbo.Visible = false
 	end
 	function api.flight(active)
 		local shop = player.PlayerGui:FindFirstChild("Boutique")
@@ -581,7 +575,6 @@ function Hud.start(remotes)
 		flying = active
 		combo.Visible = active
 		buffs.Visible = active
-		turbo.Visible = active
 		recap.Visible = false
 		controls.Visible = not active
 		book.Visible = not active
@@ -624,7 +617,7 @@ function Hud.start(remotes)
 			label.TextColor3 = color
 			return function(y)
 				p.Position = base + Vector3.yAxis * (0.2 + 24 * fraction(y))
-				label.Text = name .. "\n" .. math.floor(y * 10) .. " m"
+				label.Text = name .. "\n" .. math.floor(y * 10) .. " ⚡"
 			end
 		end
 		record = pointer("Record", -1, Color3.new(1, 1, 1))
@@ -665,9 +658,9 @@ function Hud.start(remotes)
 				end
 			end
 			if not target then
-				hint.Text = "Bats ton record • " .. math.floor(state.best * 10) .. " m"
+				hint.Text = "Bats ton record • " .. math.floor(state.best * 10) .. " ⚡"
 			elseif Flight.apogee(state.power, 1, force) >= target.startY then
-				hint.Text = "Vise l’or • " .. target.name .. " à " .. target.startY * 10 .. " m"
+				hint.Text = "Vise l’or • " .. target.name .. " dès " .. target.startY * 10 .. " ⚡"
 			elseif state.power < Upgrades.power.max then
 				local cost = Upgrades.power.cost(state.power)
 				hint.Text = if state.cash >= cost

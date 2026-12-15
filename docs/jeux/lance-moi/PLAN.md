@@ -151,3 +151,9 @@ L'utilisateur trouve le vol vertical trop long et les contrôles trop durs à co
 4. **La destination dépend de la puissance totale** (Force × catapulte), par paliers lisibles affichés sur le pad : ex. < 2 000 Prairie/Nuages, 2 000–5 000 Aurore, 5 000–10 000 Station Orbitale, 10 000–20 000 **Lune**, 20 000–40 000 **Planète Braise**, etc. (calibrer avec l'économie). En fin de vol, le perso plonge et **atterrit sur la planète de son palier** (destinations S5c réutilisées), la créature tombe, retour base.
 5. Garder : serveur autoritaire (plan de vol, ramassages validés), combo, bonus, récap, révélation. Retirer ce qui ne sert plus (couloir vertical, Turbo si inutile).
 6. Corrections vues au test du 15/12 : créature chibi qui rend comme une grosse boule (vérifier `Creatures.build` en jeu), couleur du socle par rareté inactive (`Plots.exhibit`), bouton Boutique caché par la liste des joueurs (le déplacer), vérifier l'atterrissage sur destination.
+
+## État S8 (Claude, 15/12, session cloud sans Studio)
+- **Fait** : décollage animé 2,5 s (saut, traversée des nuages avec flash et traînée), puis vol de côté vers la droite, commande haut/bas seule (Z/W/S, flèches, stick/glisser mobile). Vol total 9 s (Mer de Nuages) à 15 s (Nébuleuse). Planètes passées en parallaxe sous le couloir, la suivante affichée au loin avec son seuil.
+- **Destination serveur** : puissance = 10 × `Flight.apogee` (Force × catapulte × qualité) × bonus de groupe. Seuils = `Layers[i].startY × 10` sur les couches `land = true` : < 10 000 Mer de Nuages, 10 000 Lune, 20 000 Braise, 40 000 Glacia, 80 000 Nébuleuse. Aurore et Station restent des atmosphères de fond.
+- **Retiré** : Turbo, Super-saut, couloir vertical, planeur. Le serveur valide une seule hauteur (|h| ≤ 36, vitesse ≤ 50/s).
+- **Pas fait** : seuils affichés sur le pad, corrections du point 6 du cahier S8 (créature boule, socle, bouton Boutique).

@@ -40,7 +40,9 @@ return function(screen, controls, events, box, api)
 			if thresholds[n + 1] then (force - thresholds[n]) / (thresholds[n + 1] - thresholds[n]) else 1,
 			0.1
 		)
-		local text = "Prochain lancer : ~" .. math.floor(Flight.apogee(power, 1, force) * 10) .. " m"
+		local text = "Puissance du prochain lancer : ~"
+			.. math.floor(Flight.apogee(power, 1, force) * 10)
+			.. " ⚡"
 		forecast.Text = text
 		if pad and pad.Parent then
 			pad.Text = "LANCE-MOI !\n" .. text

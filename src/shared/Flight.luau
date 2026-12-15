@@ -1,38 +1,33 @@
 --!strict
 local Layers = require(script.Parent.Config.Layers)
-local Flight = { destinationTime = 6 }
-type Plan = { apogee: number, tUp: number, jumpAt: number? }
+-- Décollage animé, puis vol horizontal (vers +X) sur un seul axe vertical, puis atterrissage.
+local Flight = { takeoff = 2.5, destinationTime = 6, speed = 150, height = 300, lane = 36, climb = 50 }
+type Plan = { apogee: number, landAt: number }
+-- « apogee » = puissance totale / 10 (unité des seuils Layers.startY).
 function Flight.apogee(power: number, quality: number, force: number?)
 	return (1 + 0.125 * math.log(1 + (force or 0) / 50)) * 420 * 1.28 ^ (power - 1) * (0.6 + 0.4 * quality)
 end
-function Flight.ascentTime(apogee: number)
-	return math.min(30, 8 + 4.5 * math.log(1 + apogee / 150))
-end
-function Flight.landingTime(plan: Plan)
-	return plan.tUp + 7.45
-end
 function Flight.destination(peak: number)
-	for i = #Layers, 1, -1 do
-		local floorY = Layers[i].startY
-		if peak >= floorY then
-			return math.max(floorY, peak - math.clamp(peak * 0.45, 110, 700)), i
+	local found = 2
+	for i, layer in Layers do
+		if layer.land and peak >= layer.startY then
+			found = i
 		end
 	end
-	error("Altitude négative")
+	return found
 end
+-- Vol total de 9 s (Mer de Nuages) à 15 s (Nébuleuse).
+function Flight.landingTime(level: number)
+	return Flight.takeoff + 4.5 + level
+end
+-- Progression affichée (atmosphères, couches passées) : monte au décollage puis défile jusqu'à la puissance.
 function Flight.altitudeAt(plan: Plan, t: number)
-	-- 600 ms à un quart de vitesse après le sommet.
-	local dt = t - plan.tUp
-	dt -= math.clamp(dt, 0, 0.6) * 0.75
-	local peak = plan.apogee
-	if plan.jumpAt then
-		peak *= 1 + 0.08 * math.clamp((t - plan.jumpAt) / 1.2, 0, 1)
+	if t <= Flight.takeoff then
+		local u = math.max(0, t) / Flight.takeoff
+		return Flight.height * u * (2 - u)
 	end
-	if dt <= 0 then
-		return peak * (1 - math.clamp(dt / plan.tUp, -1, 0) ^ 2)
-	end
-	local u = math.clamp(dt / 7, 0, 1)
-	return peak + (Flight.destination(peak) - peak) * u * u * (3 - 2 * u)
+	local u = math.clamp((t - Flight.takeoff) / (plan.landAt - Flight.takeoff), 0, 1)
+	return Flight.height + (plan.apogee - Flight.height) * u
 end
 function Flight.chargeQuality(elapsed: number)
 	local q = 1 - math.abs(elapsed % 1.6 / 0.8 - 1)
