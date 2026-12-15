@@ -6,6 +6,8 @@ Sources : `docs/recherche/8_mecaniques_top30.md` (section 4), skills `roblox-bea
 
 | # | Branche | Chantier | État |
 |---|---|---|---|
+| P1 | c11-decors | PRIORITAIRE : vrai travail de décor (hub, bases, planètes, ciel, éclairage) | en cours |
+| P2 | c12-juice | PRIORITAIRE : animations « waouh » et juice façon TikTok | à faire |
 | 0 | c0-vol-lateral | Vol : déplacement gauche/droite en plus de haut/bas, pour attraper les objets | en cours |
 | 1 | c1-ui-hud | UI et HUD façon top jeux : compteurs en haut, gros boutons ronds à gauche, police et couleurs cohérentes, animations rebond, popups « +X » | à faire |
 | 2 | c2-animations | Belles animations procédurales : saut, vol, atterrissage, créatures, UI | à faire |
