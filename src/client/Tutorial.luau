@@ -39,34 +39,28 @@ end
 local new =
 	{ launches = 0, reps = 0, inv = {}, placed = {}, power = 1, magnet = 0, luck = 0, slots = 4, gear = 1 }
 assert(step(new) == "launch", "Étape 1")
-assert(
-	step({
-		launches = 1,
-		reps = 0,
-		inv = { a = 1 },
-		placed = {},
-		power = 1,
-		magnet = 0,
-		luck = 0,
-		slots = 4,
-		gear = 1,
-	}) == "collection",
-	"Étape socle"
-)
-assert(
-	step({
-		launches = 2,
-		reps = 3,
-		inv = {},
-		placed = {},
-		power = 2,
-		magnet = 0,
-		luck = 0,
-		slots = 4,
-		gear = 1,
-	}) == nil,
-	"Fin du guide"
-)
+assert(step({
+	launches = 1,
+	reps = 0,
+	inv = { a = 1 },
+	placed = {},
+	power = 1,
+	magnet = 0,
+	luck = 0,
+	slots = 4,
+	gear = 1,
+}) == "collection", "Étape socle")
+assert(step({
+	launches = 2,
+	reps = 3,
+	inv = {},
+	placed = {},
+	power = 2,
+	magnet = 0,
+	luck = 0,
+	slots = 4,
+	gear = 1,
+}) == nil, "Fin du guide")
 
 local function objective(name, p)
 	if name == "launch" then
