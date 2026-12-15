@@ -8,6 +8,7 @@ Sources : `docs/recherche/8_mecaniques_top30.md` (section 4), skills `roblox-bea
 |---|---|---|---|
 | P1 | c11-decors | PRIORITAIRE : vrai travail de décor (hub, bases, planètes, ciel, éclairage) | en cours |
 | P1b | c13-creatures | Créatures mignonnes et lisibles façon pets du top (après les décors) | à faire |
+| P1c | c14-anglais | Tout le jeu en anglais (français en option), table de localisation unique | à faire |
 | P2 | c12-juice | PRIORITAIRE : animations « waouh » et juice façon TikTok | à faire |
 | 0 | c0-vol-lateral | Vol : déplacement gauche/droite en plus de haut/bas, pour attraper les objets | en cours |
 | 1 | c1-ui-hud | UI et HUD façon top jeux : compteurs en haut, gros boutons ronds à gauche, police et couleurs cohérentes, animations rebond, popups « +X » | à faire |
