@@ -38,6 +38,23 @@ RunService.RenderStepped:Connect(function()
 					else 1 + 0.03 * math.sin(t * 2.2 + base.X)
 				model:ScaleTo(entry.scale * size)
 			end
+			-- Clignement des yeux de temps en temps (yeux écrasés, reflets cachés).
+			if far < 60 and t >= (entry.blink or 0) then
+				entry.closed = not entry.closed
+				entry.blink = t + (if entry.closed then 0.12 else 2 + 3 * math.random())
+				for _, part in model:GetChildren() do
+					local mesh = part.Name == "Eye" and part:FindFirstChildOfClass("SpecialMesh")
+					if mesh then
+						mesh.Scale = Vector3.new(
+							mesh.Scale.X,
+							mesh.Scale.X * (if entry.closed then 0.15 else 1),
+							mesh.Scale.Z
+						)
+					elseif part.Name == "Shine" then
+						part.Transparency = if entry.closed then 1 else 0
+					end
+				end
+			end
 			model:PivotTo(
 				base
 					* CFrame.new(0, hop + math.sin(t * 2 + base.X) * 0.25, 0)
