@@ -68,3 +68,8 @@ Avant chaque tâche, choisis dans ce tableau TOUS les skills qui correspondent e
 | Tendances, idées | roblox-veille-tendances, idea-refine |
 | Revue de code | code-review-and-quality, code-simplification |
 | Chercher dans un gros code | graphify (`/graphify`), sinon Explore |
+
+## Leçons de la niche (obligatoire)
+- Avant chaque tâche : lire `docs/LECONS.md` et charger le skill `roblox-*` du domaine ; appliquer chaque règle.
+- Chaque conseil vérifié (recherche, Discord, créateurs) devient une ligne dans `docs/LECONS.md` avec sa source.
+- Si une demande de l'utilisateur va contre ces leçons ou contre ce que font les jeux du top, dis-le-lui et propose mieux, avec la raison.
