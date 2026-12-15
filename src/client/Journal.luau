@@ -7,9 +7,8 @@ local rewards = require(config.Rewards)
 local values = require(shared.Economy)
 local loot = require(shared.Loot)
 local scale = UDim2.fromScale
-local ink = Color3.fromHex("101933")
-local blue = Color3.fromHex("3655C6")
-local mint = Color3.fromHex("52F6C1")
+local Ui = require(script.Parent.Ui)
+local ink, blue, mint = Ui.ink, Ui.green, Ui.mint
 return function(menu, p, row, box, events)
 	local function label(text)
 		return box(row(), "TextLabel", scale(0, 0), scale(1, 1), ink, text)

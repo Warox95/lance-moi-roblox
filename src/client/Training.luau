@@ -1,12 +1,12 @@
 local shared = game.ReplicatedStorage.Shared
 local Flight = require(shared.Flight)
 local fx = require(script.Parent.Effects)
+local Ui = require(script.Parent.Ui)
 local ranks = { "Débutant", "Sauteur", "Kangourou", "Catapulte humaine", "Fusée", "Comète", "Étoile" }
 local thresholds = { 0, 25, 150, 1000, 5000, 25000, 100000 }
 local scale = UDim2.fromScale
-return function(screen, controls, events, box, api)
-	local gold = Color3.fromHex("FFCF48")
-	local ink = Color3.fromHex("101933")
+return function(screen, controls, events, api)
+	local box, gold, ink = Ui.box, Ui.gold, Ui.ink
 	local service = game:GetService("UserInputService")
 	local touch = service.TouchEnabled and not service.KeyboardEnabled
 	local tap = box(
@@ -20,9 +20,7 @@ return function(screen, controls, events, box, api)
 	tap.Name = "Entrainer"
 	tap.TextColor3 = ink
 	local meter = box(controls, "TextLabel", UDim2.fromOffset(0, -35), UDim2.new(1, 0, 0, 30), ink, "")
-	local fill = box(meter, "Frame", scale(0, 0.9), scale(0, 0.1), gold)
-	local forecast = box(screen, "TextLabel", UDim2.new(1, -135, 0, 112), UDim2.fromOffset(129, 43), ink, "")
-	forecast.TextColor3 = gold
+	local fill = box(meter, "Frame", scale(0, 0.82), scale(0, 0.18), gold)
 	local rank, power, target, shown, pad
 	local function update(force)
 		target = force
@@ -38,14 +36,12 @@ return function(screen, controls, events, box, api)
 		rank = n
 		fill.Size = scale(
 			if thresholds[n + 1] then (force - thresholds[n]) / (thresholds[n + 1] - thresholds[n]) else 1,
-			0.1
+			0.18
 		)
-		local text = "Puissance du prochain lancer : ~"
-			.. math.floor(Flight.apogee(power, 1, force) * 10)
-			.. " ⚡"
-		forecast.Text = text
+		local apogee = Flight.apogee(power, 1, force)
+		api.forecast(apogee)
 		if pad and pad.Parent then
-			pad.Text = "LANCE-MOI !\n" .. text
+			pad.Text = "LANCE-MOI !\nPuissance du prochain lancer : ~" .. math.floor(apogee * 10) .. " ⚡"
 		end
 	end
 	game:GetService("RunService").RenderStepped:Connect(function(dt)
@@ -119,21 +115,7 @@ return function(screen, controls, events, box, api)
 					+ Vector3.yAxis * math.clamp(24 - (root.Position.Y - 4) * 5, 4, 24)
 			end
 		end
-		local bubble = box(
-			controls,
-			"TextLabel",
-			scale(0.64, 0.1),
-			UDim2.fromOffset(100, 33),
-			ink,
-			"+" .. gain .. " 💪"
-		)
-		bubble.TextColor3 = gold
-		fx.tween(
-			bubble,
-			0.65,
-			{ Position = scale(0.68, -1), TextTransparency = 1, BackgroundTransparency = 1 }
-		)
-		game:GetService("Debris"):AddItem(bubble, 0.7)
+		Ui.popup(tap, "+" .. gain .. " 💪", gold)
 	end)
 	return function(p, origin)
 		power = p.power

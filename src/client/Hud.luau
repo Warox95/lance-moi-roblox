@@ -13,55 +13,11 @@ local fx = require(script.Parent.Effects)
 local journal = require(script.Parent:WaitForChild("Journal"))
 local text = require(Config.Text)
 local Gear = require(Config.Gear)
+local Ui = require(script.Parent.Ui)
 local Hud = {}
-local rgb = Color3.fromRGB
-local ink, slate, blue, mint, gold =
-	rgb(16, 25, 51), rgb(40, 55, 88), rgb(54, 85, 198), rgb(82, 246, 193), rgb(255, 208, 78)
+local ink, slate, blue, mint, gold = Ui.ink, Ui.slate, Ui.blue, Ui.mint, Ui.gold
 local offset, scale = UDim2.fromOffset, UDim2.fromScale
-
-local function box(parent, class, pos, size, color, caption)
-	local gui = Instance.new(class)
-	gui.BorderSizePixel = 0
-	gui.Position = pos
-	gui.Size = size
-	gui.BackgroundColor3 = color
-	if caption then
-		gui.Text = caption
-		gui.Font = Enum.Font.GothamBold
-		gui.TextColor3 = Color3.new(1, 1, 1)
-		gui.TextScaled = true
-		local limit = Instance.new("UITextSizeConstraint")
-		limit.MaxTextSize = 18
-		limit.Parent = gui
-		local padding = Instance.new("UIPadding")
-		padding.PaddingLeft = UDim.new(0, 5)
-		padding.PaddingRight = UDim.new(0, 5)
-		padding.Parent = gui
-	end
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 9)
-	corner.Parent = gui
-	gui.Parent = parent
-	return gui
-end
-
-local function center(gui)
-	gui.AnchorPoint = Vector2.new(0.5, 0.5)
-	return gui
-end
-
-local function flash(gui, caption, color, duration)
-	gui.Text = caption
-	gui.TextColor3 = color or gold
-	gui.Visible = true
-	local serial = (gui:GetAttribute("Serial") or 0) + 1
-	gui:SetAttribute("Serial", serial)
-	task.delay(duration, function()
-		if gui:GetAttribute("Serial") == serial then
-			gui.Visible = false
-		end
-	end)
-end
+local box, center, flash = Ui.box, Ui.center, Ui.flash
 
 function Hud.start(remotes)
 	fx.start(remotes)
@@ -83,16 +39,17 @@ function Hud.start(remotes)
 		end
 	end)
 	fx.sound("music")
-	require(script.Parent:WaitForChild("Reveal"))(screen, remotes, box, center, flash)
+	require(script.Parent:WaitForChild("Reveal"))(screen, remotes)
 	local state, held, menu
 	local flying = false
-	local cash = box(screen, "TextLabel", offset(6, 5), offset(112, 34), ink, "…")
+	-- Compteurs en haut au centre (loin de la liste des joueurs en haut à droite).
+	local cash = center(box(screen, "TextLabel", UDim2.new(0.5, -74, 0, 26), offset(140, 42), ink, "…"))
 	cash.TextColor3 = gold
-	local gaugeText = box(screen, "TextLabel", UDim2.new(0.5, 0, 0, 20), UDim2.new(1, -245, 0, 30), slate, "")
-	center(gaugeText)
-	local maxGauge = Instance.new("UISizeConstraint")
-	maxGauge.MaxSize = Vector2.new(158, 30)
-	maxGauge.Parent = gaugeText
+	local altitude =
+		center(box(screen, "TextLabel", UDim2.new(0.5, 74, 0, 26), offset(140, 42), ink, "⚡ 0"))
+	altitude.TextColor3 = mint
+	local gaugeText = center(box(screen, "TextLabel", UDim2.new(0.5, -74, 0, 64), offset(140, 26), slate, ""))
+	local nextLayer = center(box(screen, "TextLabel", UDim2.new(0.5, 74, 0, 64), offset(140, 26), slate, ""))
 	task.spawn(function()
 		while screen.Parent do
 			local left = math.ceil((workspace:GetAttribute("RainUntil") or 0) - workspace:GetServerTimeNow())
@@ -114,20 +71,22 @@ function Hud.start(remotes)
 			task.wait(0.5)
 		end
 	end)
-	local collection = box(screen, "TextButton", offset(6, 44), offset(112, 38), blue, "Collection")
-	local upgrades =
-		box(screen, "TextButton", offset(6, 87), offset(112, 38), blue, text.panel_upgrade_title[1])
-	local altitude = box(screen, "TextLabel", UDim2.new(1, -119, 0, 5), offset(113, 34), ink, "0 ⚡")
-	local nextLayer = box(screen, "TextLabel", UDim2.new(1, -119, 0, 41), offset(113, 20), slate, "")
-	nextLayer.TextWrapped = true
-	local rail = box(screen, "Frame", UDim2.new(1, -14, 0, 162), UDim2.new(0, 7, 0.64, -152), ink)
+	-- Gros boutons ronds à gauche (la Boutique s'y ajoute depuis ShopUi).
+	local column = Ui.column(screen)
+	local collection = Ui.menuButton(column, 1, Ui.orange, "🎒", "Collection")
+	local upgrades = Ui.menuButton(column, 2, Ui.green, "⬆", "Améliorer")
+	local book = Ui.menuButton(column, 3, Ui.purple, "📖", "Carnet")
+	local rewards = Ui.menuButton(column, 4, Ui.blue, "🎁", "Objectifs")
+	-- Échelle des couches, visible seulement en vol (à gauche, la colonne de boutons est alors cachée).
+	local rail = box(screen, "Frame", offset(14, 150), UDim2.new(0, 12, 0.6, -140), ink)
+	rail.Visible = false
 	local function fraction(y)
 		local i = require(Shared.Course).layer(y)
 		local start = Layers[i].startY
 		local span = Layers[i + 1] and Layers[i + 1].startY - start or 5000
 		return (i - 1 + math.clamp((y - start) / span, 0, 1)) / #Layers
 	end
-	local marker = center(box(rail, "Frame", scale(0.5, 1), offset(14, 9), gold))
+	local marker = center(box(rail, "Frame", scale(0.5, 1), offset(22, 12), gold))
 	marker.ZIndex = 2
 	for i, layer in ipairs(Layers) do
 		box(rail, "Frame", scale(0, 1 - i / #Layers), scale(1, 1 / #Layers), layer.accent)
@@ -135,7 +94,7 @@ function Hud.start(remotes)
 			box(
 				rail,
 				"TextLabel",
-				UDim2.new(0, -54, 1 - (i - 0.5) / #Layers, 0),
+				UDim2.new(0, 66, 1 - (i - 0.5) / #Layers, 0),
 				UDim2.new(0, 98, 0.12, 0),
 				ink,
 				layer.name
@@ -145,8 +104,20 @@ function Hud.start(remotes)
 		tick.TextColor3 = layer.accent
 		tick.TextWrapped = true
 	end
+	-- Au sol, le compteur ⚡ montre la puissance du prochain lancer ; en vol, la puissance atteinte.
+	local groundPower = 0
+	function api.forecast(value)
+		value = math.floor(value * 10)
+		if value > groundPower and groundPower > 0 and not flying then
+			Ui.popup(altitude, "+" .. value - groundPower .. " ⚡", mint)
+		end
+		groundPower = value
+		if not flying then
+			altitude.Text = "⚡ " .. value
+		end
+	end
 	function api.altitude(y)
-		altitude.Text = math.floor(y * 10) .. " ⚡"
+		altitude.Text = "⚡ " .. (if flying or y > 0 then math.floor(y * 10) else groundPower)
 		local i = 1
 		while Layers[i + 1] and Layers[i + 1].startY <= y do
 			i += 1
@@ -167,18 +138,14 @@ function Hud.start(remotes)
 	local hint = box(controls, "TextLabel", scale(0, 0), UDim2.new(1, 0, 0, 30), ink, "Chargement…")
 	local gauge = box(controls, "Frame", scale(0.08, 0.34), scale(0.84, 0.13), slate)
 	local zone = box(gauge, "Frame", scale(0.85, 0), scale(0.15, 1), gold)
-	local glow = Instance.new("UIStroke")
+	local glow = zone.UIStroke
 	glow.Color = gold
-	glow.Parent = zone
 	local needle = center(box(gauge, "Frame", scale(0, 0.5), offset(6, 21), Color3.new(1, 1, 1)))
 	local launch =
 		box(controls, "TextButton", scale(0, 0.55), scale(0.48, 0.45), mint, text.btn_launch[1] .. keyF)
 	launch.TextColor3 = ink
-	local training = require(script.Parent:WaitForChild("Training"))(screen, controls, remotes, box, api)
+	local training = require(script.Parent:WaitForChild("Training"))(screen, controls, remotes, api)
 	local guide
-	local book =
-		box(screen, "TextButton", offset(6, 130), offset(112, 38), blue, text.panel_collection_title[1])
-	local rewards = box(screen, "TextButton", offset(6, 173), offset(112, 38), blue, "Objectifs")
 	local panel = center(box(screen, "Frame", scale(0.5, 0.52), scale(0.94, 0.88), ink))
 	panel.ZIndex = 4
 	panel.Visible = false
@@ -186,7 +153,7 @@ function Hud.start(remotes)
 	bounds.MaxSize = Vector2.new(490, 510)
 	bounds.Parent = panel
 	local title = box(panel, "TextLabel", offset(8, 5), UDim2.new(1, -60, 0, 39), ink, "")
-	local close = box(panel, "TextButton", UDim2.new(1, -47, 0, 5), offset(40, 39), slate, "×")
+	local close = box(panel, "TextButton", UDim2.new(1, -47, 0, 5), offset(40, 39), Ui.red, "X")
 	local list = box(panel, "ScrollingFrame", offset(8, 50), UDim2.new(1, -16, 1, -60), ink)
 	list.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	list.CanvasSize = scale(0, 0)
@@ -195,8 +162,11 @@ function Hud.start(remotes)
 	layout.Padding = UDim.new(0, 6)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = list
-	local toast = center(box(screen, "TextLabel", scale(0.5, 0.28), UDim2.new(0.5, 0, 0, 42), ink, ""))
-	local banner = center(box(screen, "TextLabel", scale(0.5, 0.11), UDim2.new(0.39, 0, 0, 38), ink, ""))
+	local toast =
+		center(box(screen, "TextLabel", UDim2.new(0.5, 0, 0, 200), UDim2.new(0.5, 0, 0, 40), ink, ""))
+	local banner =
+		center(box(screen, "TextLabel", UDim2.new(0.5, 0, 0, 112), UDim2.new(0.42, 0, 0, 44), ink, ""))
+	banner.UITextSizeConstraint.MaxTextSize = 30
 	toast.ZIndex = 6
 	banner.ZIndex = 6
 	toast.Visible = false
@@ -530,6 +500,7 @@ function Hud.start(remotes)
 	function api.race(run, t)
 		if run.coins > coins then
 			fx.sound("coin", nil, 1 + 0.12 * (run.combo - 1))
+			Ui.popup(combo, "+" .. run.combo, gold)
 		end
 		coins = run.coins
 		combo.Text = string.format("×%d  •  %d", run.combo, run.coins)
@@ -577,10 +548,8 @@ function Hud.start(remotes)
 		buffs.Visible = active
 		recap.Visible = false
 		controls.Visible = not active
-		book.Visible = not active
-		rewards.Visible = not active
-		collection.Visible = not active
-		upgrades.Visible = not active
+		column.Visible = not active
+		rail.Visible = active
 		if not active then
 			api.altitude(0)
 		end
@@ -698,13 +667,19 @@ function Hud.start(remotes)
 				away:Destroy()
 			end)
 		end
+		local gained = state and math.floor(profile.cash) - math.floor(state.cash) or 0
+		if gained > 0 then
+			Ui.popup(cash, "+" .. gained .. " $", gold)
+		end
 		state = profile
-		rewards.Text = if state.day < state.questDay then "Cadeau • Objectifs" else "Objectifs"
+		local gift = state.day < state.questDay
+		rewards.Caption.Text = if gift then "Cadeau !" else "Objectifs"
+		rewards.BackgroundColor3 = if gift then Ui.pink else blue
 		local income = 0
 		for _, id in state.placed do
 			income += Economy.rate(id, state)
 		end
-		cash.Text = string.format("%d $\n+%.1f $/s", math.floor(state.cash), income)
+		cash.Text = string.format("💰 %d $\n+%.1f $/s", math.floor(state.cash), income)
 		api.training(state.force, state.reps)
 		draw()
 	end)
@@ -767,7 +742,7 @@ function Hud.start(remotes)
 			local elapsed = os.clock() - held
 			local quality = Flight.chargeQuality(elapsed)
 			local pulse = 0.5 + 0.5 * math.sin(elapsed * 24)
-			glow.Thickness = 1 + pulse * 4
+			glow.Thickness = 3 + pulse * 4
 			gauge.Size = scale(0.84, 0.13 + 0.035 * pulse)
 			workspace.CurrentCamera.CFrame *= CFrame.Angles(
 				math.sin(elapsed * 80) * quality * 0.009,
@@ -777,7 +752,7 @@ function Hud.start(remotes)
 			needle.Position = scale(1 - math.abs(elapsed % 1.6 / 0.8 - 1), 0.5)
 			launch.BackgroundColor3 = quality == 1 and gold or mint
 		elseif needle.Position.X.Scale ~= 0 then
-			glow.Thickness = 1
+			glow.Thickness = 3
 			gauge.Size = scale(0.84, 0.13)
 			needle.Position = scale(0, 0.5)
 			launch.BackgroundColor3 = mint

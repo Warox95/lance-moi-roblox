@@ -1,6 +1,6 @@
 --!strict
 local Layers = require(script.Parent.Config.Layers)
--- Décollage animé, puis vol horizontal (vers +X) sur un seul axe vertical, puis atterrissage.
+-- Décollage animé, puis vol horizontal (vers +X) : hauteur (Y) et profondeur (Z), chacune dans ±lane, puis atterrissage.
 local Flight = { takeoff = 2.5, destinationTime = 6, speed = 150, height = 300, lane = 36, climb = 50 }
 type Plan = { apogee: number, landAt: number }
 -- « apogee » = puissance totale / 10 (unité des seuils Layers.startY).
