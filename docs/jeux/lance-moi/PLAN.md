@@ -86,3 +86,19 @@ Objectif : le même ressenti et les mêmes boucles que les simulateurs du haut d
 - Dès la base, on voit dans le ciel la Lune, la Planète rouge, la planète à Anneaux et la Nébuleuse (côté client, effet de profondeur : chaque planète reste visible même très loin, sa taille apparente grandit à mesure qu'on monte, elle domine l'écran quand on atteint sa couche).
 - Quand le sommet atteint la couche d'une planète, on la frôle : la caméra la montre en gros, bannière « TU AS ATTEINT LA LUNE ! », annonce serveur la première fois.
 - L'altimètre affiche la planète suivante et le « ~X m » du prochain lancer, pour qu'on voie qu'on s'en rapproche.
+
+## Cahier S4 · combler les P0 du top 30 et se démarquer (décidé par Claude le 15/12)
+Source : `docs/recherche/8_mecaniques_top30.md` section 4 et skill `roblox-boucles-progression`. Concurrent direct : Throw An Egg Into Space (on lance un œuf, force entraînée, Lune, pet). **Nous : c'est le joueur qui est lancé, collection par couche, base qui rapporte, lancers en groupe.**
+### P0 manquants
+1. Entraînement : maintenir le bouton suffit sur mobile (taps auto à la cadence max tant qu'on maintient) ; série de 3 flexions guidée au retour du 1er vol (tutoriel) qui donne un palier ; le saut normal entraîne un peu ; le départ reste possible à tout instant.
+2. Force : réétalonner pour que +1 palier se voie (~+5 % de hauteur au 1er palier) et afficher l'effet en mètres avant chaque achat (Puissance, équipement). Vérifier que Puissance + Force ne fait pas sauter plusieurs couches d'un coup.
+3. **Fragment de couche** : au premier franchissement de chaque couche pendant un vol, un fragment (argent + petite chance de trouvaille de la couche), une seule fois par couche et par vol, identifiant de vol pour éviter tout double crédit.
+4. Révélation : nom, rareté en texte + symbole, NOUVEAU ou doublon, revenu par seconde, couche d'origine.
+5. Base : compteur « +X $/s » visible pendant le vol ; si les socles sont pleins, proposer de remplacer le moins rentable en montrant le gain net.
+6. **Objectif épinglé unique** selon le blocage (« Encore 2 séries pour atteindre l'Aurore » seulement si le calcul le garantit, sinon « Achète Puissance 3 ») ; 1re découverte d'une trouvaille = un peu de Force en bonus.
+7. Flèche au bord de l'écran vers la planète suivante quand elle est hors cadre.
+### Se démarquer (P1 choisis maintenant)
+8. **Lancer en groupe** : si 2 joueurs ou plus relâchent dans la même fenêtre de 3 s, « LANCER GROUPÉ ! » : chacun gagne +10 % de hauteur par ami (max +30 %) et une jauge de serveur se remplit (à 100 : pluie de capsules pour tous pendant 60 s). Récompense individuelle, pas de vol entre joueurs.
+9. **Compagnon d'orbite** : on équipe 1 trouvaille (2 avec le Carnet à 50 %) qui tourne autour du joueur et donne un bonus au choix (Force par tap, rayon d'aimant ou revenu) ; une trouvaille équipée n'est pas posée ; bonus additifs plafonnés, delta affiché avant d'équiper.
+10. **Doublons → poussière de couche** ; après 10 doublons d'une même couche, choix d'une trouvaille manquante de cette couche. Paliers du Carnet à 25/50/75/100 % (chance gagnée).
+11. Saut quantique : garde Force, Carnet, compagnons et socles ; ne remet que Puissance, Aimant, Chance et argent ; aperçu pertes/gains avant de confirmer.

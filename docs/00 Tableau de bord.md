@@ -7,6 +7,7 @@ Jeu en cours : **Lance-moi !** (catapulte vers l'espace + drops rares + base). G
 S1 · prototype gris jouable dans Studio (Codex code, Claude relit).
 
 ## Fil des agents
+- 2026-12-15 · codex · Test Studio de Lance-moi ! en mémoire, migration v1 simulée et cadence corrigée (8 taps/s), build et sauvegarde locale réussis.
 - 2026-12-15 · codex · Lance-moi S2b et S2+S3, profil v2 · contrôles statiques et build réussis, aucune fenêtre Studio connectée
 - 2026-12-15 · claude · GDD + plan de dev Lance-moi · faits
 - 2026-12-15 · ia-gratuite (gpt-oss-120b) · 56 trouvailles (noms, raretés, couleurs) · fait, items.txt

@@ -209,7 +209,8 @@ function Launch.start(remotes, listen)
 	end)
 	listen("Train", nil, train)
 	listen("Auto", "boolean", function(player, enabled)
-		if Data.get(player).jumps > 0 then
+		local p = Data.get(player)
+		if p and p.jumps > 0 then
 			auto[player] = enabled or nil
 		end
 	end)
@@ -223,6 +224,9 @@ function Launch.start(remotes, listen)
 	end)
 	listen("Gear", nil, function(player)
 		local p = Data.get(player)
+		if not p then
+			return
+		end
 		local nextGear = gear[p.gear + 1]
 		if not nextGear then
 			return

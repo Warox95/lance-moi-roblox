@@ -74,3 +74,11 @@ Détails et sources datées : `7_conseils_createurs_et_discord.md`. Reddit bloqu
 - TikTok : clips du vrai jeu, moment fort dès la première seconde, titre exact affiché ; quelques milliers de vues peuvent ne donner qu'une poignée de joueurs.
 - Discord à rejoindre : **RoDevs** (discord.com/invite/rodevs) pour l'entraide, **HiddenDevs** (discord.com/invite/hd) pour recruter, et le **DevForum** Roblox. Invitations trouvées sur le DevForum et vérifiées le 15/12.
 - Nouveau skill : `roblox-lancement-marketing`.
+
+## Analyse en profondeur des boucles du top 30 (Codex, recherche web jeu par jeu)
+
+Détails, liens et structure de progression : `8_mecaniques_top30.md`. Les IA gratuites ont échoué sur cette tâche (les descriptions ne suffisent pas) ; Codex a regardé les wikis et guides de chaque jeu.
+- Quasi universels : game pass (30/30), événements datés (29), améliorations en monnaie du jeu (22), codes (19), quêtes (19), tirages avec rareté affichée (18), zones à paliers (18), récompenses de temps et séries (18).
+- Chez les simulateurs/tycoons/collection : améliorations et zones partout, tirages 14/14, index 11/14, revenu passif 10/14 ; l'entraînement par répétition (Steal An Egg, Snipe For Animals, Throw An Egg Into Space, Chop a Tree…) est le moteur des hits de novembre.
+- ⚠️ Concurrent direct : **Throw An Egg Into Space** (créé le 10/11/2026, 73 k joueurs) fait déjà « entraîner sa force → lancer vers l'espace → zones dont la Lune → un pet à chaque retour ». Lance-moi doit se différencier (le joueur lancé lui-même, collection par couche, base productive, coop) et sortir vite.
+- Nouveau skill : `roblox-boucles-progression`.

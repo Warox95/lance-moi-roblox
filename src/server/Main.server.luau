@@ -43,7 +43,10 @@ local function listen(name, kind, handler)
 		if now < (times[name] or 0) then
 			return
 		end
-		times[name] = now + (if name == "State" then 1 else 0.1)
+		-- Launch.train applique déjà la limite commune aux taps et au mode auto.
+		if name ~= "Train" then
+			times[name] = now + (if name == "State" then 1 else 0.1)
+		end
 		if kind == "string" or name == "Unplace" then
 			if now < (times.economy or 0) then
 				return
