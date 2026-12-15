@@ -7,11 +7,21 @@ local scale = UDim2.fromScale
 return function(screen, controls, events, box, api)
 	local gold = Color3.fromHex("FFCF48")
 	local ink = Color3.fromHex("101933")
-	local tap = box(controls, "TextButton", scale(0.5, 0.55), scale(0.5, 0.45), gold, "MAINTIENS [E]")
+	local service = game:GetService("UserInputService")
+	local touch = service.TouchEnabled and not service.KeyboardEnabled
+	local tap = box(
+		controls,
+		"TextButton",
+		scale(0.5, 0.55),
+		scale(0.5, 0.45),
+		gold,
+		touch and "MAINTIENS" or "MAINTIENS [E]"
+	)
+	tap.Name = "Entrainer"
 	tap.TextColor3 = ink
 	local meter = box(controls, "TextLabel", UDim2.fromOffset(0, -35), UDim2.new(1, 0, 0, 30), ink, "")
 	local fill = box(meter, "Frame", scale(0, 0.9), scale(0, 0.1), gold)
-	local forecast = box(screen, "TextLabel", UDim2.new(1, -135, 0, 87), UDim2.fromOffset(129, 43), ink, "")
+	local forecast = box(screen, "TextLabel", UDim2.new(1, -135, 0, 112), UDim2.fromOffset(129, 43), ink, "")
 	forecast.TextColor3 = gold
 	local rank, power, target, shown, pad
 	local function update(force)
@@ -43,7 +53,6 @@ return function(screen, controls, events, box, api)
 		shown += (target - shown) * math.min(1, dt * 18)
 		meter.Text = ranks[rank] .. " • Force des jambes " .. math.round(shown) .. " 💪"
 	end)
-	local service = game:GetService("UserInputService")
 	local held
 	local function release(input)
 		if

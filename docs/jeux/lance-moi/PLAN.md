@@ -19,6 +19,12 @@ Répartition : Claude pilote (design, décisions, relecture finale) · Codex éc
 - **Pas testé en jeu** (aucune fenêtre Studio accessible depuis le cloud) : rendu des 8 atmosphères, membranes et transitions plein écran, jauge de la base, planeur, récap, atterrissage + créature + retour, lisibilité mobile, multijoueur (lancer groupé). À faire dans Studio avant de passer à S6.
 - Reste à faire : sons (ids vides), particules propres par couche à valider visuellement, équilibrage (un bon pilote atteint le plafond de gain à chaque vol), sons d'ambiance.
 
+## État S7 · sons, mobile, tutoriel (branche `s7-son-mobile-tuto`, Claude, 15/12, session cloud sans Studio)
+- **Sons** (`Config/Sounds.luau`, entrée = id ou `{ id, volume }`) : uniquement des sons libres. Sons intégrés au client Roblox (`rbxasset://sounds/…`, liste vérifiée dans content-sounds.zip) et pistes de la bibliothèque Roblox citées par la doc officielle (musique 1841461968, jingle 3422389728, fête 1846248593). Câblés : musique en boucle, charge, décollage, « PARFAIT », pièces (hauteur qui monte avec le combo), traversée de couche, capsule, révélation par rareté, atterrissage, achat, clic sur tout bouton. Sons d'ambiance par couche toujours vides.
+- **Mobile** : `[F]`/`[E]` masqués sur écran tactile ; Turbo déplacé à gauche du bouton de saut (il le recouvrait) ; colonne de droite rangée sous le bouton Boutique (elle le chevauchait) ; Boutique cachée pendant le vol. Pilotage en vol = joystick tactile de Roblox (déjà lu par le vol).
+- **Tutoriel** (`client/Tutorial.luau`) : flèche animée vers le prochain geste (LANCE-MOI → MAINTIENS ×3 → Collection → Améliorer), d'après le profil serveur, jusqu'à l'Aurore ; l'objectif écrit existant reste affiché. Premier lancer : même raté, 252 studs ≥ Nuages (250), garanti par une assertion.
+- **Vérifié** : rojo build, selene, stylua, assertions du tutoriel exécutées hors Studio (Lune). **Pas testé en jeu** : volume et choix des sons, rendu sur téléphone (chevauchements, taille des boutons), flèche du tutoriel.
+
 ## Cahier technique S1 (ce que Codex code)
 
 ### Arborescence (Rojo, `default.project.json` inchangé)
