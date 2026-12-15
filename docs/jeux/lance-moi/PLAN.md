@@ -142,3 +142,12 @@ L'utilisateur trouve les planètes du ciel moches et inutiles. À la place :
 4. **Retour** : après la révélation, une fusée/portail ramène à la base en 2 s (transition), ou bouton « Rentrer » ; ne jamais bloquer plus de 8 s.
 5. **Transitions entre couches** : chaque frontière a son effet propre : traversée de nuages en plein écran, rideau d'aurore, **saut en hyperespace** (étirement des étoiles) en entrant à la Station Orbitale, vortex rose pour la Nébuleuse. Caméra qui tourne légèrement, son, bannière avec le nom.
 6. Serveur : le plan de vol inclut la phase destination (durée fixe) ; la capsule du sommet reste tirée et créditée par le serveur ; le ramassage au sol n'est qu'un effet visuel (aucun gain ne dépend du client).
+
+## Cahier S8 · vol HORIZONTAL, court et simple (retour de l'utilisateur après avoir joué, 15/12 soir, PRIORITAIRE)
+L'utilisateur trouve le vol vertical trop long et les contrôles trop durs à comprendre.
+1. **Décollage = animation** (~1,5 s, non jouable) : le perso saute du pad, traverse les nuages en plein écran ; les Nuages ne sont plus une étape à jouer.
+2. **Puis la caméra bascule en vue de côté** : le perso file à l'HORIZONTALE, vite, de gauche à droite ; on voit les couches/planètes défiler EN DESSOUS (Lune, Planète Braise, Glacia, Nébuleuse) en parallaxe.
+3. **Contrôle ultra simple** : seulement monter/descendre un peu (glisser le doigt, ZS/flèches, ou maintenir l'écran = monter) pour attraper pièces, anneaux et capsules ; rien d'autre. Vol total 10 à 15 s max.
+4. **La destination dépend de la puissance totale** (Force × catapulte), par paliers lisibles affichés sur le pad : ex. < 2 000 Prairie/Nuages, 2 000–5 000 Aurore, 5 000–10 000 Station Orbitale, 10 000–20 000 **Lune**, 20 000–40 000 **Planète Braise**, etc. (calibrer avec l'économie). En fin de vol, le perso plonge et **atterrit sur la planète de son palier** (destinations S5c réutilisées), la créature tombe, retour base.
+5. Garder : serveur autoritaire (plan de vol, ramassages validés), combo, bonus, récap, révélation. Retirer ce qui ne sert plus (couloir vertical, Turbo si inutile).
+6. Corrections vues au test du 15/12 : créature chibi qui rend comme une grosse boule (vérifier `Creatures.build` en jeu), couleur du socle par rareté inactive (`Plots.exhibit`), bouton Boutique caché par la liste des joueurs (le déplacer), vérifier l'atterrissage sur destination.
