@@ -33,13 +33,6 @@ function Hud.start(remotes)
 	screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	screen.ResetOnSpawn = false
 	screen.Parent = player:WaitForChild("PlayerGui")
-	screen.DescendantAdded:Connect(function(gui)
-		if gui:IsA("GuiButton") then
-			gui.Activated:Connect(function()
-				fx.sound("click")
-			end)
-		end
-	end)
 	fx.sound("music")
 	require(script.Parent:WaitForChild("Reveal"))(screen, remotes)
 	local state, held, menu
@@ -604,13 +597,15 @@ function Hud.start(remotes)
 	local coins, lastCombo = 0, 1
 	function api.race(run, t)
 		if run.coins > coins then
-			fx.sound("coin", nil, 1 + 0.12 * (run.combo - 1))
+			-- Le son monte d'un cran à chaque pièce du combo (plafonné pour rester agréable).
+			fx.sound("coin", nil, math.min(2.2, 1 + 0.12 * (run.combo - 1)))
 			Ui.popup(buffs, "+" .. run.combo, gold)
 		end
 		coins = run.coins
-		-- Combo affiché seulement quand on enchaîne (×2 et plus), avec un pop à chaque palier.
+		-- Combo affiché seulement quand on enchaîne (×2 et plus), avec un pop qui grossit avec le combo.
 		if run.combo > lastCombo and run.combo >= 2 then
-			flash(combo, "COMBO ×" .. run.combo, gold, 1.2)
+			flash(combo, "COMBO ×" .. run.combo, gold:Lerp(Ui.pink, math.min(1, (run.combo - 2) / 8)), 1.2)
+			Ui.pop(combo, math.min(1.3 + 0.05 * run.combo, 1.8))
 		end
 		lastCombo = run.combo
 		local active = {}
@@ -644,6 +639,9 @@ function Hud.start(remotes)
 		recap.Visible = true
 		combo.Visible = false
 		buffs.Visible = false
+		if s.newRecord then
+			Ui.celebrate(recap, gold)
+		end
 	end
 	-- Chance affichée = bonus de rareté (niveau de chance) × boost trèfle (x2 dès le premier trèfle du vol).
 	local luckBoosted = false
@@ -826,7 +824,7 @@ function Hud.start(remotes)
 			Ui.roll(amount, profile.offline, " $")
 			local function collect()
 				Ui.popup(cash, "+" .. Ui.short(profile.offline) .. " $", gold)
-				fx.sound("coin")
+				Ui.fly(cash, "💰", 8)
 				away:Destroy()
 			end
 			take.Activated:Connect(collect)
@@ -835,6 +833,7 @@ function Hud.start(remotes)
 		local gained = state and math.floor(profile.cash) - math.floor(state.cash) or 0
 		if gained > 0 then
 			Ui.popup(cash, "+" .. Ui.short(gained) .. " $", gold)
+			Ui.fly(cash, "💰", math.clamp(#tostring(gained), 2, 7))
 		end
 		for kind, badge in badges do
 			local before = state and state.boosts and state.boosts[kind] or 0

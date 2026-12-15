@@ -278,7 +278,8 @@ function Controller.start(remotes, hud)
 				hud.clover(nextState.clovers)
 			end
 			if nextState.hits > state.hits then
-				hud.toast("Impact • combo perdu")
+				hud.toast("Impact • combo perdu", Color3.fromRGB(255, 80, 95))
+				fx.shake(0.6, 0.25)
 			end
 			state = nextState
 			if state.summit then

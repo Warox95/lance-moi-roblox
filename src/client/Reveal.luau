@@ -78,6 +78,9 @@ return function(screen, events)
 		end
 		if kind == "Vol" then
 			fx.sound("capsule")
+			if rarity.index >= 5 then
+				fx.slowmo(rarity.color)
+			end
 			flash(card, describe(best), rarity.color, 1.5)
 			return
 		end
@@ -135,7 +138,7 @@ return function(screen, events)
 		egg.UICorner.CornerRadius = UDim.new(0.5, 0)
 		egg.UIStroke.Thickness = 5
 		box(egg, "Frame", scale(0, 0.42), scale(1, 0.16), rarity.color)
-		pop(egg, 0.4)
+		local eggScale = pop(egg, 0.4)
 		local suspense = 0.6 + rarity.index * 0.08
 		local start, ticks = os.clock(), 0
 		while cover.Parent and os.clock() - start < suspense do
@@ -148,8 +151,18 @@ return function(screen, events)
 			end
 			task.wait()
 		end
+		-- Légendaire et plus : le temps s'arrête 0,3 s, la capsule enfle avant d'exploser.
+		if cover.Parent and rarity.index >= 5 then
+			egg.Rotation = 0
+			fx.slowmo(rarity.color)
+			fx.tween(eggScale, 0.3, { Scale = 1.4 })
+			task.wait(0.3)
+		end
 		if not cover.Parent then
 			return
+		end
+		if rarity.index >= 5 then
+			Ui.confetti(screen)
 		end
 		-- 2. Éclat : flash de la couleur, rayons qui tournent, étincelles (plus nombreuses si rare).
 		egg:Destroy()

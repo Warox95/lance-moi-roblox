@@ -34,6 +34,61 @@ end
 function fx.tween(obj, time, goal, style)
 	TS:Create(obj, TweenInfo.new(time, style or Enum.EasingStyle.Quad, Enum.EasingDirection.Out), goal):Play()
 end
+-- Caméra « juice » : secousse et zoom ajoutés après toutes les caméras, retirés en début d'image
+-- (seulement si personne n'a touché la caméra entre-temps) : rien ne dérive, aucun conflit avec le vol.
+local shake, shakeEnd, shakeTime = 0, 0, 1
+local zoom, zoomStart, zoomEnd = 0, 0, 0
+local appliedFrame, appliedFov, lastFrame, lastFov = CFrame.identity, 0, nil, nil
+function fx.shake(power, time)
+	local now = os.clock()
+	-- Garde la plus forte des deux secousses (pas de cumul qui ferait vomir).
+	if power >= shake * math.max(0, (shakeEnd - now) / shakeTime) ^ 2 then
+		shake, shakeEnd, shakeTime = power, now + time, time
+	end
+end
+function fx.zoom(amount, time)
+	zoom, zoomStart, zoomEnd = amount, os.clock(), os.clock() + time
+end
+run:BindToRenderStep("JuiceUndo", Enum.RenderPriority.First.Value, function()
+	local camera = workspace.CurrentCamera
+	if lastFrame and camera.CFrame == lastFrame then
+		camera.CFrame *= appliedFrame:Inverse()
+	end
+	if lastFov and camera.FieldOfView == lastFov then
+		camera.FieldOfView += appliedFov
+	end
+	lastFrame, lastFov = nil, nil
+end)
+run:BindToRenderStep("Juice", Enum.RenderPriority.Camera.Value + 3, function()
+	local camera, now = workspace.CurrentCamera, os.clock()
+	local left = (shakeEnd - now) / shakeTime
+	if left > 0 then
+		local p, t = shake * left * left, now * 30
+		appliedFrame = CFrame.new(math.noise(t, 1.3) * p, math.noise(t, 7.1) * p, 0)
+			* CFrame.Angles(0, 0, math.noise(t, 4.7) * p * 0.04)
+		camera.CFrame *= appliedFrame
+		lastFrame = camera.CFrame
+	end
+	if now < zoomEnd then
+		-- Monte vite (0,08 s), tient, puis relâche sur le dernier tiers.
+		local k = math.min(1, (now - zoomStart) / 0.08, (zoomEnd - now) / ((zoomEnd - zoomStart) / 3))
+		appliedFov = zoom * k * k * (3 - 2 * k)
+		camera.FieldOfView -= appliedFov
+		lastFov = camera.FieldOfView
+	end
+end)
+-- « Ralenti » des raretés Légendaire et plus : zoom serré de 0,3 s, couleurs saturées teintées, son grave.
+local grade = Instance.new("ColorCorrectionEffect")
+grade.Name = "Juice"
+grade.Parent = game:GetService("Lighting")
+function fx.slowmo(color)
+	fx.zoom(18, 0.45)
+	fx.shake(0.5, 0.3)
+	grade.TintColor = white:Lerp(color, 0.35)
+	grade.Saturation, grade.Contrast, grade.Brightness = 0.6, 0.25, 0.08
+	fx.tween(grade, 0.6, { TintColor = white, Saturation = 0, Contrast = 0, Brightness = 0 })
+	fx.sound("whoosh", nil, 0.6)
+end
 local function anchor(pos)
 	local p = Instance.new("Part")
 	p.Anchored = true
@@ -174,6 +229,7 @@ function fx.capsule(pos, rarityName)
 	end
 	if r.index >= 5 then
 		fx.shock(pos - Vector3.yAxis * 2, r.color, 20 + 4 * r.index)
+		fx.slowmo(r.color)
 	end
 end
 local function money(amount, pos)
@@ -282,6 +338,8 @@ function fx.start(events)
 			launch(value, pos, extra)
 			if value == me then
 				fx.sound("launch")
+				fx.shake(0.9, 0.45)
+				fx.zoom(-10, 0.4)
 			end
 		elseif kind == "landing" then
 			fx.burst(pos - Vector3.yAxis * 3, false)
