@@ -44,28 +44,38 @@ function Progress.resetDay(p)
 	p.quests = { 0, 0, 0 }
 	return true
 end
-local function objective(p, index)
-	local spec = rewards.quests[index]
-	local shift = (p.questDay + index) % 3
-	return spec.goal + (if index == 3 then shift - 1 else shift)
+function Progress.goals()
+	return { rewards.quests[1].goal, rewards.quests[2].goal, rewards.quests[3].goal }
 end
-function Progress.goals(p)
-	return { objective(p, 1), objective(p, 2), objective(p, 3) }
-end
-function Progress.advance(events, player, p, index, layer)
+function Progress.advance(events, player, p, index)
 	Progress.resetDay(p)
-	local goal = objective(p, index)
-	if p.quests[index] >= goal then
+	local spec = rewards.quests[index]
+	if p.quests[index] >= spec.goal then
 		return
 	end
-	p.quests[index] = math.min(goal, layer or p.quests[index] + 1)
-	if p.quests[index] == goal then
-		local amount = rewards.quests[index].cash
-		Progress.money(player, p, amount, "Quest")
-		events.Toast:FireClient(player, "Quête réussie • +" .. amount .. " $")
+	p.quests[index] = math.min(spec.goal, p.quests[index] + 1)
+	if p.quests[index] == spec.goal then
+		Progress.money(player, p, spec.cash, "Quest")
+		events.Toast:FireClient(player, "Mission réussie • " .. spec.name .. " • +" .. spec.cash .. " $")
+		events.Effect:FireClient(player, "purchase")
 	end
 end
+-- Heure (serveur) où le cadeau de présence devient réclamable pour cette session.
+local joined = setmetatable({}, { __mode = "k" })
+function Progress.giftAt(player)
+	return (joined[player] or os.time()) + rewards.giftSeconds
+end
+local function capsule(events, player, p, kind)
+	local best = 1
+	for i, l in layers do
+		if p.best >= l.startY then
+			best = i
+		end
+	end
+	Drops.show(events, player, Drops.grant(p, Loot.roll(best, values.luck(p), Random.new())), kind)
+end
 function Progress.join(player, p)
+	joined[player] = os.time()
 	Progress.step(player, p, 1)
 	Progress.resetDay(p)
 	local income = 0
@@ -88,15 +98,15 @@ function Progress.claim(events, player, p, action)
 		p.streak = p.streak % 7 + 1
 		Progress.money(player, p, rewards.daily[p.streak], "Daily")
 		if p.streak == 7 then
-			local best = 1
-			for i, l in layers do
-				if p.best >= l.startY then
-					best = i
-				end
-			end
-			Drops.show(events, player, Drops.grant(p, Loot.roll(best, values.luck(p), Random.new())), "Daily")
+			capsule(events, player, p, "Daily")
 		end
 		events.Toast:FireClient(player, "Jour " .. p.streak .. " • +" .. rewards.daily[p.streak] .. " $")
+	elseif action == "gift" then
+		if p.giftDay >= p.questDay or os.time() < Progress.giftAt(player) then
+			return
+		end
+		p.giftDay = p.questDay
+		capsule(events, player, p, "Cadeau")
 	elseif action == "jump" then
 		if not p.moon then
 			return

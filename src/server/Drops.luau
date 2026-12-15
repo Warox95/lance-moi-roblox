@@ -19,6 +19,12 @@ function Drops.show(events, player, entry, kind)
 	local item = items[entry.id]
 	local rarity = rarities[item.rarity]
 	events.Drop:FireClient(player, kind, { entry })
+	if entry.new then -- mission du jour « Nouvelle créature » (require tardif : Progress dépend de Drops)
+		local p = require(script.Parent.PlayerData).get(player)
+		if p then
+			require(script.Parent.Progress).advance(events, player, p, 2)
+		end
+	end
 	if rarity.index >= 5 then
 		events.News:FireAllClients(
 			player.DisplayName .. " • " .. item.name .. " • " .. item.rarity,

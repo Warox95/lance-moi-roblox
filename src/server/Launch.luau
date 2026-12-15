@@ -98,7 +98,6 @@ local function step(player, plan, t, pos, side)
 	local function grant(level)
 		local entry = Drops.grant(p, Loot.roll(level, values.luck(p), rng))
 		plan.discovery = plan.discovery or entry.new
-		Progress.advance(events, player, p, 2)
 		table.insert(plan.group, entry)
 		Drops.show(events, player, entry, "Vol")
 		Economy.push(player)
@@ -118,7 +117,6 @@ local function step(player, plan, t, pos, side)
 			require(script.Parent.Board).submit(player, y, events)
 		end
 		p.best = math.max(p.best, y)
-		Progress.advance(events, player, p, 3, reached)
 		Progress.step(player, p, 3)
 		if reached >= 3 then
 			Progress.step(player, p, 6)
@@ -243,10 +241,13 @@ local function train(player, jump)
 	local gain = gear[p.gear].gain * (spring and 2 or 1) * values.tap(p)
 	if jump then
 		gain = 0.25
-	elseif p.launches > 0 and p.reps < 3 then
-		p.reps += 1
-		if p.reps == 3 then
-			gain += 25
+	else
+		Progress.advance(events, player, p, 3)
+		if p.launches > 0 and p.reps < 3 then
+			p.reps += 1
+			if p.reps == 3 then
+				gain += 25
+			end
 		end
 	end
 	p.force += gain
