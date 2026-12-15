@@ -5,7 +5,6 @@ Course.names = {
 	magnet = "Aimant géant",
 	double = "Pièces ×2",
 	rain = "Pluie de capsules",
-	jump = "Super-saut",
 	shield = "Bouclier",
 }
 Course.hazards = { "Oiseau", "Orage", "Débris", "Astéroïde" }
@@ -18,25 +17,24 @@ function Course.layer(y)
 	return i
 end
 
-function Course.limit(v)
-	return v.Magnitude > 80 and v.Unit * 80 or v
-end
-
+-- Objets placés dans le temps (axe X) et en hauteur (pos, de -lane à lane).
 function Course.build(plan, rng)
 	local list = plan.pickups
-	local function add(kind, t, pos, conditional)
-		table.insert(list, { kind = kind, t = t, pos = Course.limit(pos), conditional = conditional })
+	local lane = Flight.lane
+	local function add(kind, t, h, conditional)
+		table.insert(
+			list,
+			{ kind = kind, t = t, pos = math.clamp(h, -lane, lane), conditional = conditional }
+		)
 	end
-	-- Une piste continue avec des branches à risque de chaque côté.
+	local first, last = Flight.takeoff + 0.6, plan.landAt - 1.4
 	local phase = rng:NextNumber(0, math.pi * 2)
 	local function path(t)
-		local r = 64 * math.sin(0.52 * t)
-		local a = phase + t * 0.48
-		return Vector3.new(math.cos(a), 0, math.sin(a)) * r
+		return 24 * math.sin(0.9 * t + phase)
 	end
-	local rings = { "magnet", "double", "jump", "rain", "shield" }
+	local rings = { "magnet", "double", "rain", "shield" }
 	for i, kind in rings do
-		local t = 1.5 + (i - 1) * 2.1
+		local t = first + (i - 0.5) * (last - first) / #rings
 		add(kind, t, path(t))
 		if kind == "rain" then
 			for j = 1, 3 do
@@ -44,33 +42,23 @@ function Course.build(plan, rng)
 			end
 		end
 	end
-	for i = 1, math.floor((plan.landAt - 0.8) / 0.6) do
-		local t = i * 0.6
+	for i = 1, math.floor((last - first) / 0.6) do
+		local t = first + (i - 1) * 0.6
 		local shape = i % 4
-		for j = 0, 7 do
-			local u = j / 8
-			local a = u * math.pi * 2
-			local x, z = 0, 0
-			if shape == 0 then
-				x = (u - 0.5) * 12
-			elseif shape == 1 then
-				x = 8 * math.sin(math.pi * u)
-				z = 8 * u - 4
-			elseif shape == 2 then
-				x = math.cos(a) * u * 10
-				z = math.sin(a) * u * 10
-			else
-				x = 8 * (math.abs(4 * u - 2) - 1)
-				z = 8 * (math.abs((4 * u + 1) % 4 - 2) - 1)
-			end
+		for j = 0, 5 do
+			local u = j / 6
 			local at = t + u * 0.6
-			add("coin", at, path(at) + Vector3.new(x, 0, z))
+			local h = shape == 1 and 8 * math.sin(math.pi * u)
+				or shape == 2 and (u - 0.5) * 16
+				or shape == 3 and -8 * math.sin(math.pi * u)
+				or 0
+			add("coin", at, path(at) + h)
 		end
 		if i % 5 == 1 then
-			add("capsule", t, path(t) + Vector3.xAxis * 12)
+			add("capsule", t, path(t) + 14)
 		end
 		if i % 5 == 4 then
-			add("hazard", t, path(t) + Vector3.xAxis * (i % 10 == 4 and 11 or -5))
+			add("hazard", t, path(t) + (i % 10 == 4 and 11 or -5))
 		end
 	end
 	table.sort(list, function(a, b)
@@ -82,7 +70,7 @@ function Course.new()
 	return {
 		index = 1,
 		time = 0,
-		pos = Vector3.zero,
+		pos = 0,
 		coins = 0,
 		paid = 0,
 		score = 0,
@@ -92,8 +80,6 @@ function Course.new()
 		magnet = 0,
 		double = 0,
 		spin = 0,
-		turbo = 0,
-		used = {},
 		bonuses = {},
 		hits = 0,
 		blocks = 0,
@@ -107,23 +93,18 @@ function Course.radius(plan, s, k, t)
 	if Course.names[k] then
 		return 10
 	end
-	return t < s.magnet and 40 or plan.radius
+	return t < s.magnet and 20 or plan.radius
 end
 
 -- Le serveur balaie tous les objets entre deux échantillons, même sans déclaration du client.
-function Course.advance(plan, s, t, target, turbo, grant)
+function Course.advance(plan, s, t, target, grant)
 	local dt = t - s.time
 	if dt <= 0 then
 		return
 	end
-	local reach = 60 * (dt + math.clamp(s.turbo - s.time, 0, dt))
-	local layer = Course.layer(Flight.altitudeAt(plan, t))
-	if turbo and not s.used[tostring(layer)] and t >= s.turbo then
-		s.used[tostring(layer)] = true
-		s.turbo = t + 0.65
-	end
-	local delta = Course.limit(target) - s.pos
-	local dest = s.pos + (delta.Magnitude > reach and delta.Unit * reach or delta)
+	local reach = Flight.climb * dt
+	local lane = Flight.lane
+	local dest = s.pos + math.clamp(math.clamp(target, -lane, lane) - s.pos, -reach, reach)
 	while true do
 		local o = plan.pickups[s.index]
 		if not o or o.t > t then
@@ -131,8 +112,8 @@ function Course.advance(plan, s, t, target, turbo, grant)
 		end
 		s.index += 1
 		local k, at = o.kind, o.t
-		local pos = s.pos:Lerp(dest, (at - s.time) / dt)
-		if (not o.conditional or s.rain) and (pos - o.pos).Magnitude <= Course.radius(plan, s, k, at) then
+		local pos = s.pos + (dest - s.pos) * (at - s.time) / dt
+		if (not o.conditional or s.rain) and math.abs(pos - o.pos) <= Course.radius(plan, s, k, at) then
 			local level = Course.layer(Flight.altitudeAt(plan, at))
 			if k == "coin" then
 				s.combo = at - s.last < 1 and math.min(5, s.combo + 1) or 1
@@ -158,8 +139,6 @@ function Course.advance(plan, s, t, target, turbo, grant)
 					s.magnet = at + 5
 				elseif k == "double" then
 					s.double = at + 8
-				elseif k == "jump" then
-					plan.jumpAt = at
 				elseif k == "rain" then
 					s.rain = true
 				elseif k == "shield" then

@@ -1,4 +1,6 @@
 --!strict
+-- startY × 10 = puissance totale (Force × catapulte × bonus) pour atteindre la couche.
+-- land = true : destination d'atterrissage (on atterrit sur la plus haute atteinte, Mer de Nuages au minimum).
 return {
 	{
 		id = 1,
@@ -13,6 +15,7 @@ return {
 		name = "Mer de Nuages",
 		accent = Color3.fromHex("75DEFF"),
 		startY = 250,
+		land = true,
 		skyColor = Color3.fromHex("B6ECFF"),
 		rarityRange = { 1, 3 },
 	},
@@ -20,7 +23,7 @@ return {
 		id = 3,
 		name = "Voile Aurore",
 		accent = Color3.fromHex("49FFBE"),
-		startY = 900,
+		startY = 500,
 		skyColor = Color3.fromHex("234884"),
 		rarityRange = { 2, 4 },
 	},
@@ -28,7 +31,7 @@ return {
 		id = 4,
 		name = "Station Orbitale",
 		accent = Color3.fromHex("798FFF"),
-		startY = 2000,
+		startY = 750,
 		skyColor = Color3.fromHex("101832"),
 		rarityRange = { 2, 4 },
 	},
@@ -36,7 +39,8 @@ return {
 		id = 5,
 		name = "Lune Guimauve",
 		accent = Color3.fromHex("E6CBFF"),
-		startY = 3800,
+		startY = 1000,
+		land = true,
 		skyColor = Color3.fromHex("625386"),
 		rarityRange = { 3, 5 },
 	},
@@ -44,7 +48,8 @@ return {
 		id = 6,
 		name = "Planète Braise",
 		accent = Color3.fromHex("FF6938"),
-		startY = 6500,
+		startY = 2000,
+		land = true,
 		skyColor = Color3.fromHex("B93624"),
 		rarityRange = {
 			3,
@@ -55,7 +60,8 @@ return {
 		id = 7,
 		name = "Glacia aux Anneaux",
 		accent = Color3.fromHex("62F6FD"),
-		startY = 10000,
+		startY = 4000,
+		land = true,
 		skyColor = Color3.fromHex("186799"),
 		rarityRange = { 4, 6 },
 	},
@@ -63,7 +69,8 @@ return {
 		id = 8,
 		name = "Nébuleuse Bonbon",
 		accent = Color3.fromHex("FF68CF"),
-		startY = 15000,
+		startY = 8000,
+		land = true,
 		skyColor = Color3.fromHex("7B218B"),
 		rarityRange = { 5, 7 },
 	},

@@ -36,7 +36,7 @@ end
 local function display(labels, title, entries)
 	local lines = { title }
 	for i, entry in entries do
-		table.insert(lines, i .. ". " .. entry.name .. " • " .. entry.score .. " m")
+		table.insert(lines, i .. ". " .. entry.name .. " • " .. entry.score .. " ⚡")
 	end
 	for _, label in labels do
 		label.Text = table.concat(lines, "\n")
@@ -110,7 +110,7 @@ function Board.submit(player, best, events)
 		record = score
 		if events then
 			events.News:FireAllClients(
-				"Record du serveur battu • " .. player.DisplayName .. " • " .. score .. " m",
+				"Record du serveur battu • " .. player.DisplayName .. " • " .. score .. " ⚡",
 				Color3.fromHex("FFCF48")
 			)
 		end

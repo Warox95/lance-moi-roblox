@@ -7,6 +7,7 @@ Jeu en cours : **Lance-moi !** (catapulte vers l'espace + drops rares + base). G
 S1 · prototype gris jouable dans Studio (Codex code, Claude relit).
 
 ## Fil des agents
+- 2026-12-15 · claude · Lance-moi S8 vol horizontal sur `s8-vol-horizontal` · rojo build, selene (std Roblox minimale), stylua et simulation Lune (14 vols) OK ; pas de test Studio (session cloud).
 - 2026-12-15 · claude · Lance-moi S7 (sons, mobile, tutoriel) sur `s7-son-mobile-tuto` · build, selene, stylua et assertions Lune OK ; pas de test Studio (session cloud).
 - 2026-12-15 · claude · Lance-moi S5/S5b/S5c relu · build, selene, stylua, luau-lsp et simulation Lune OK, 2 bugs corrigés (montée > 30 s, île après Super-saut) ; pas de test Studio (session cloud).
 - 2026-12-15 · codex · Lance-moi S5 · vol pilotable et collecte serveur, trois vols Studio dont un guidé pour les cinq bonus, build et sauvegarde locale vérifiés.

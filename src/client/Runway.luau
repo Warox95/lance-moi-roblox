@@ -5,7 +5,6 @@ local colors = {
 	magnet = "36F9EE",
 	double = "FFAC29",
 	rain = "B77AFF",
-	jump = "88FF42",
 	shield = "579DFF",
 	hazard = "FF485C",
 	coin = "FFD539",
@@ -72,7 +71,7 @@ local function spawnObject(folder, o, plan)
 		body.Transparency = 1
 		local tag = Instance.new("BillboardGui")
 		tag.Size = UDim2.fromOffset(144, 28)
-		tag.StudsOffsetWorldSpace = Vector3.zAxis * (o.t < plan.tUp and 12 or -12)
+		tag.StudsOffsetWorldSpace = Vector3.yAxis * 12
 		tag.AlwaysOnTop = true
 		tag.Parent = body
 		local label = Instance.new("TextLabel")
@@ -92,10 +91,10 @@ local function spawnObject(folder, o, plan)
 		local count = ring and 20 or 12
 		local radius = ring and 9 or 5
 		for i = 1, count do
-			local piece = part(body, "Arc", Vector3.new(3, 0.8, 0.85), color)
+			local piece = part(body, "Arc", Vector3.new(0.85, 3, 0.8), color)
 			piece:SetAttribute(
 				"Relative",
-				CFrame.Angles(0, i * 2 * math.pi / count, 0) * CFrame.new(0, 0, radius)
+				CFrame.Angles(i * 2 * math.pi / count, 0, 0) * CFrame.new(0, 0, radius)
 			)
 		end
 	elseif k == "capsule" then
@@ -105,31 +104,19 @@ local function spawnObject(folder, o, plan)
 	return body
 end
 
-return function(folder, plan)
+-- Les objets sont fixes dans le monde : x = vitesse × temps, y = hauteur dans le couloir.
+return function(folder, plan, start)
 	local live, lines = {}, {}
-	for i = 1, 18 do
-		local line = part(folder, "Vitesse", Vector3.new(0.12, 8, 0.12), Color3.new(1, 1, 1))
+	for i = 1, 14 do
+		local line = part(folder, "Vitesse", Vector3.new(10, 0.12, 0.12), Color3.new(1, 1, 1))
 		line.Transparency = 0.6
 		lines[i] = line
 	end
-	local wing
 	local first = 1
-	return function(t, pos, offset, state, bank)
-		local down = t >= plan.tUp
-		local sign = down and -1 or 1
+	return function(t, pos, height, state)
 		for i, line in lines do
-			local a = i * 2.4
-			line.Size = Vector3.new(0.12, t < state.turbo and 22 or 7, 0.12)
 			line.Position = pos
-				+ Vector3.new(math.cos(a) * 39, sign * ((i * 17 - t * 95) % 95 - 18), math.sin(a) * 39)
-		end
-		if down then
-			if not wing then
-				wing = part(folder, "Planeur", Vector3.new(15, 1, 4), Color3.fromHex("37DFEA"))
-				wing.Shape = Enum.PartType.Ball
-				wing.Transparency = 0.32
-			end
-			wing.CFrame = CFrame.new(pos + Vector3.new(0, 3, 2)) * CFrame.Angles(0, 0, bank)
+				+ Vector3.new((i * 37 - t * 320) % 150 - 60, (i * 23) % 64 - 32, (i * 11) % 30 - 15)
 		end
 		while plan.pickups[first] and plan.pickups[first].t < t do
 			local old = live[first]
@@ -142,7 +129,7 @@ return function(folder, plan)
 		for i = first, #plan.pickups do
 			local o = plan.pickups[i]
 			local left = o.t - t
-			if left > 2.25 then
+			if left > 2.5 then
 				break
 			end
 			if o.conditional and not state.rain then
@@ -150,20 +137,20 @@ return function(folder, plan)
 			end
 			local body = live[i] or spawnObject(folder, o, plan)
 			live[i] = body
-			local delta = o.pos - offset
 			local attract = (o.kind == "coin" or o.kind == "capsule")
-				and delta.Magnitude <= Course.radius(plan, state, o.kind, t)
-			local depth = left * 52
-			if down then
-				depth = math.min(depth, math.max(0, pos.Y - 3))
+				and math.abs(o.pos - height) <= Course.radius(plan, state, o.kind, t)
+			local center = start
+				+ Vector3.new(Flight.speed * (o.t - Flight.takeoff), Flight.height + o.pos, 0)
+			if attract and left < 0.28 then
+				center = pos:Lerp(center, left / 0.28)
 			end
-			local center = pos
-				+ delta * (attract and math.min(1, left / 0.28) or 1)
-				+ Vector3.yAxis * depth * sign
 			body.CFrame = CFrame.new(center)
 			if o.kind == "coin" then
-				body.CFrame *= CFrame.Angles(0, 0, math.pi / 2 + 0.65 * math.sin(5 * t + i))
+				body.CFrame *= CFrame.Angles(0, math.pi / 2 + 0.65 * math.sin(5 * t + i), 0)
 			elseif o.kind ~= "capsule" then
+				if o.kind == "hazard" then
+					body.CFrame *= CFrame.Angles(math.pi / 2, 0, 0)
+				end
 				for _, piece in body:GetChildren() do
 					if piece:IsA("BasePart") then
 						piece.CFrame = body.CFrame * piece:GetAttribute("Relative")

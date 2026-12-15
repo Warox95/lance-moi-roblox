@@ -11,7 +11,10 @@ return {
 	tutorial_arrow_launcher = { "← Ton lanceur", "← Your launcher" },
 	tutorial_tap_hold = { "Maintiens pour charger", "Hold to charge" },
 	tutorial_release_gold = { "Relâche dans la zone dorée", "Release in gold zone" },
-	tutorial_move_side = { "Glisse pour attraper les orbes", "Drag to catch orbs" },
+	tutorial_move_side = {
+		"Monte / descends (Z/S, flèches ou glisser) pour les pièces",
+		"Up / down (W/S, arrows or drag) to grab coins",
+	},
 	tutorial_landed = { "Atterrissage !", "Landed!" },
 	tutorial_place_on_pedestal = { "Pose ta créature sur un socle", "Place creature on pedestal" },
 	tutorial_money_starts = { "L'argent tombe maintenant", "Money starts now" },

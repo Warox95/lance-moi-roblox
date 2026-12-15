@@ -163,3 +163,9 @@ L'utilisateur trouve le vol vertical trop long et les contrôles trop durs à co
   3. Tester en jeu : créature lisible, socle coloré, Boutique visible, atterrissage sur la bonne planète selon la puissance.
 - Missions IA gratuites prêtes dans `docs/jeux/lance-moi/ia-gratuites/s8/` (planètes et seuils, textes UI FR/EN, événements et codes, page du jeu, miniatures, TikTok, publication, specs des 3 étapes suivantes).
 - Codex : quota rétabli vers minuit, aucune tâche en attente (tâche auto annulée).
+
+## État S8 (Claude, 15/12, session cloud sans Studio)
+- **Fait** : décollage animé 2,5 s (saut, traversée des nuages avec flash et traînée), puis vol de côté vers la droite, commande haut/bas seule (Z/W/S, flèches, stick/glisser mobile). Vol total 9 s (Mer de Nuages) à 15 s (Nébuleuse). Planètes passées en parallaxe sous le couloir, la suivante affichée au loin avec son seuil.
+- **Destination serveur** : puissance = 10 × `Flight.apogee` (Force × catapulte × qualité) × bonus de groupe. Seuils = `Layers[i].startY × 10` sur les couches `land = true` : < 10 000 Mer de Nuages, 10 000 Lune, 20 000 Braise, 40 000 Glacia, 80 000 Nébuleuse. Aurore et Station restent des atmosphères de fond.
+- **Retiré** : Turbo, Super-saut, couloir vertical, planeur. Le serveur valide une seule hauteur (|h| ≤ 36, vitesse ≤ 50/s).
+- **Pas fait** : seuils affichés sur le pad, corrections du point 6 du cahier S8 (créature boule, socle, bouton Boutique).
