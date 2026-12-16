@@ -7,6 +7,7 @@ Jeu en cours : **Lance-moi !** (catapulte vers l'espace + drops rares + base). G
 S1 · prototype gris jouable dans Studio (Codex code, Claude relit).
 
 ## Fil des agents
+- 2026-12-16 · chef · Kick a Ball lancé (repo privé Warox95/kick-a-ball-roblox) : T0 par Codex n°1 sur main, puis 2 files en parallèle : Claude n°2 (OmniRoute, claude-sonnet-5-5-high) branche `claude2-t1-t8` = T1→T2→T4→T6→T8 ; Codex n°1 branche `codex-t3-t7` = T3→T5→T7. Suivi : KickABall/outils/logs/etat.txt. Rien fusionné, relecture à faire.
 - 2026-12-15 · claude · Lance-moi S8 vol horizontal sur `s8-vol-horizontal` · rojo build, selene (std Roblox minimale), stylua et simulation Lune (14 vols) OK ; pas de test Studio (session cloud).
 - 2026-12-15 · claude · Lance-moi S7 (sons, mobile, tutoriel) sur `s7-son-mobile-tuto` · build, selene, stylua et assertions Lune OK ; pas de test Studio (session cloud).
 - 2026-12-15 · claude · Lance-moi S5/S5b/S5c relu · build, selene, stylua, luau-lsp et simulation Lune OK, 2 bugs corrigés (montée > 30 s, île après Super-saut) ; pas de test Studio (session cloud).
