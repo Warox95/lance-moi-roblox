@@ -21,7 +21,7 @@ Format : jeu viral Roblox, standards du top. Applique docs/LECONS.md (1re minute
 - Langues : anglais d'abord + français (table Text).
 
 ## 4. Hors MVP (fast-follow, dans l'ordre)
-Rebirth (×$ permanent), gains hors ligne (50 %, 2 h max), classement global du record, mutations (Gold/Diamond), quêtes du jour, pass 2x Cash + packs d'argent à contenu fixe, événement météo.
+Rebirth (×$ permanent), gains hors ligne (50 %, 2 h max), classement global du record, mutations (Gold/Diamond), quêtes du jour, pass 2x Cash + packs d'argent à contenu fixe, événement météo, « Chance xN » (multiplicateur GRATUIT gagné en jouant : série de PERFECT, quête du jour, événement ; augmente la rareté tirée ; jamais vendu en Robux au lancement, sinon probabilités exactes affichées + ArePaidRandomItemsRestricted ; visuel STYLE §03).
 
 ## 5. Règles techniques
 Serveur autoritaire : le client envoie seulement la valeur de jauge (0-1, bornée) ; cooldown serveur ≥ durée du vol ; tirage, argent, niveaux, achats côté serveur. DataStore UpdateAsync + BindToClose, session lock. Aucun hasard payant. Réutiliser de Lance-moi UNIQUEMENT la logique invisible (sauvegarde, raretés, argent, boutique) ; tout le visuel est refait selon STYLE.md.

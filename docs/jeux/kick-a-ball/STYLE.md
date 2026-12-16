@@ -20,6 +20,10 @@ Les footballeurs sur la base suivent le même style voxel à plots.
 ## 02. Modèle du tunnel (capture 3 de l'utilisateur, 16/12)
 Image : /mnt/project-files/kick-a-ball/reference/tunnel_reference_user.png. Long canyon droit : sol damier vert à plots, murs de briques brunes à plots des deux côtés, surmontés de blocs d'herbe ; arbres voxel verts et roses/magenta ; arches de grotte cadrées de bleu le long des murs. Les zones deviennent de plus en plus colorées en s'éloignant (5 stades = couleurs de plus en plus vives : vert → jaune → rose → arc-en-ciel). Étiquettes flottantes de rareté. HUD de frappe : jauge de puissance VERTICALE à gauche (garder la zone PERFECT), marqueur « Record » en texte rouge contouré posé dans le tunnel.
 
+
+## 03. Modèle chance (capture 4 de l'utilisateur, 16/12) — fast-follow, pas MVP
+Image : /mnt/project-files/kick-a-ball/reference/luck_reference_user.png. Gros dé doré en pixel art (contour noir épais), qui roule dans un VFX de traînée tourbillon blanc/gris au moment du tirage ; libellé « Chance xN » en vert contouré, encadré de deux trèfles pixel art.
+
 ## 0. Références principales (TikToks de l'utilisateur) — priorité n°1
 Liens : https://vm.tiktok.com/ZGd47p7UC/ · https://vm.tiktok.com/ZGd4742Hp/ · https://vm.tiktok.com/ZGd47QgFd/ · https://vm.tiktok.com/ZGd47EF7U/ (analyse : docs/LECONS.md l. 54-55, section Discord 14-15/12, [UI]).
 On en prend :

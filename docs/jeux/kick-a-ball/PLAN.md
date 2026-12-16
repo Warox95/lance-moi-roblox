@@ -29,3 +29,7 @@ T0 dépassait 3 fichiers → coupé en T0 + T0b. Shop (crampons) repoussé à T7
 | T4 | src/client/KickController.luau (+ Main.client) | maintenir → jauge → relâcher ; ballon vole 3-6 s, caméra suit, distance en grand |
 | T5 | src/server/Base.luau (+ Main.server) | footballeur R6 parodique posé sur 1er socle libre + plaque ; $/s crédité serveur ; base pleine → réserve |
 Checkpoint après T2 et après T5 (build + selene + stylua). Puis Test 1 (utilisateur).
+
+## File « après Test 1 »
+- Chance xN (DESIGN §4, STYLE §03).
+- Finale de l'équipe 4-3-3 (match auto contre bots).
