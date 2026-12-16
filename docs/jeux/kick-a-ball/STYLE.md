@@ -2,6 +2,13 @@
 
 
 
+
+## 04. Retour du Test 1 (utilisateur, 16/12) — prime sur le reste
+- **Espace** : parcelles plus grandes et bien espacées, tunnel beaucoup plus large et long, grands vides dégagés. **Montagnes voxel à plots tout autour** de la carte (falaises en gradins, sommets enneigés, horizon lointain).
+- **Cinématique de frappe** : pose de frappe animée, caméra en travelling qui suit le ballon, léger ralenti à l'impact, shake/zoom ≤ 0,3 s, traînée, anneau d'impact, retour caméra, puis révélation (§01). Skippable d'un tap.
+- **Cartes footballeurs « carte joueur »** : note globale /100 en très gros, poste (GB, DEF, MIL, ATT), 6 mini-stats (VIT, TIR, PAS, DRI, DEF, PHY), drapeau et écusson INVENTÉS, fond bronze/argent/or/spécial selon la rareté, nom parodique. Esprit des cartes de jeu de foot, SANS nom, logo, police ni mise en page EA/FIFA. Affichée sur la plaque du socle, à la révélation, dans la Collection.
+- **UI entièrement refaite** d'après §00 + §0, un seul thème (Theme.luau) décliné partout, animations.
+
 ## 00. Modèle de disposition (capture de l'utilisateur, 16/12) — prime sur §3
 Image : /mnt/project-files/kick-a-ball/reference/layout_reference_user.png (dans la bibliothèque du projet, type « Snipe For Animals »). Même schéma dans les 4 TikToks.
 - Sol vert vif en **damier** (grandes dalles, légère texture briques/Lego). Chaque joueur a sa **parcelle clôturée** (barrières en bois), côte à côte avec les autres.

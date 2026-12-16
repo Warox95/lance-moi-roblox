@@ -37,3 +37,6 @@ Un novice sur téléphone : frappe en < 10 s, voit un footballeur sur sa base à
 - **Après** : un stade rempli de « leurs » stars et un record à battre devant les amis.
 - **Alternatives** : Kick for Footballers ; on gagne par les stars reconnaissables + stades à paliers + 1re minute plus rapide.
 Hypothèse (non prouvée) : les stars parodiques font mieux cliquer que des inventés (test miniatures, PREMORTEM §4.2).
+
+## 8. Note /100 (retour Test 1, 16/12)
+Chaque footballeur a une note globale /100 et 6 stats, calculées depuis sa rareté (fourchette par rareté) et son niveau (+1 par niveau, max 99). La note est affichée partout (socle, révélation, Collection) ; le $/s reste calculé par Economy.
