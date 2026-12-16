@@ -5,6 +5,7 @@ set -u
 cd "$(dirname "$0")/.."
 br=$1; brief=$(cat "$2"); model=${3:-${MODELE:-cc/claude-opus-5-5}}
 set -a; . ./.env; set +a
+export PATH="/c/Program Files/Blender Foundation/Blender 5.3:$PATH"
 git fetch -q origin master
 wt=.worktrees/$br
 [ -d "$wt" ] || git worktree add -q -b "$br" "$wt" origin/master
