@@ -5,44 +5,20 @@ local rarity = require(config.Rarities)
 local layers = require(config.Layers)
 local rewards = require(config.Rewards)
 local values = require(shared.Economy)
-local Creatures = require(shared.Creatures)
 local TweenService = game:GetService("TweenService")
 local scale = UDim2.fromScale
 local Ui = require(script.Parent.Ui)
 local ink, blue, mint = Ui.ink, Ui.green, Ui.mint
 local page = 1 -- page du Carnet, gardée d'une ouverture à l'autre
 
--- Créature en 3D dans une vignette ; pas encore trouvée = silhouette noire.
-local function portrait(parent, item, seen)
-	local view = Instance.new("ViewportFrame")
-	view.BackgroundTransparency = 1
-	view.Size = scale(1, 0.72)
-	view.Ambient = Color3.fromRGB(190, 190, 190)
-	view.LightDirection = Vector3.new(-0.5, -1, 1)
-	view.ImageColor3 = seen and Color3.new(1, 1, 1) or Color3.new(0, 0, 0)
-	local model = Creatures.build(item, CFrame.identity)
-	local center, size = model:GetBoundingBox()
-	model.Parent = view
-	local camera = Instance.new("Camera")
-	camera.FieldOfView = 40
-	-- Les créatures regardent vers -Z.
-	camera.CFrame = CFrame.lookAt(
-		center.Position + Vector3.new(0, size.Y * 0.15, -size.Magnitude * 1.25),
-		center.Position
-	)
-	camera.Parent = view
-	view.CurrentCamera = camera
-	view.Parent = parent
-end
-
 return function(menu, p, row, box, events)
-	local function label(text)
-		return box(row(), "TextLabel", scale(0, 0), scale(1, 1), ink, text)
+	local function label(text, height)
+		return box(row(height), "TextLabel", scale(0, 0), scale(1, 1), ink, text)
 	end
 	if menu == "book" then
 		-- Total : barre violette qui se remplit.
 		local percent = values.percent(p)
-		local top = row()
+		local top = row(44)
 		local fill = box(top, "Frame", scale(0, 0), scale(percent / 100, 1), Ui.purple)
 		fill.Visible = percent > 0
 		local total = box(
@@ -56,6 +32,14 @@ return function(menu, p, row, box, events)
 		total.BackgroundTransparency = 1
 		total.ZIndex = 2
 		-- Paliers : vert qui pulse = à réclamer, gris = réclamé, sombre = pas encore atteint.
+		local unlocked = values.capacity(p) == 2
+		local reward = label(
+			if unlocked
+				then "✓ 2e compagnon gagné !"
+				else "🐾 2e compagnon à " .. values.secondPetAt .. " %",
+			40
+		)
+		reward.TextColor3 = if unlocked then mint else Ui.gold
 		local tiers = row()
 		tiers.BackgroundTransparency = 1
 		for i, tier in rewards.book do
@@ -67,7 +51,7 @@ return function(menu, p, row, box, events)
 				scale((i - 1) / 4, 0),
 				scale(0.24, 1),
 				claimed and Ui.slate or ready and Ui.green or ink,
-				tier.at .. " %\n" .. (claimed and "✓" or "🎁 " .. Ui.short(tier.cash) .. " $")
+				tier.at .. " %\n" .. (claimed and "✓" or Ui.short(tier.cash) .. " $")
 			)
 			button.TextColor3 = claimed and mint or ready and Color3.new(1, 1, 1) or Ui.gold
 			if ready then
@@ -82,25 +66,30 @@ return function(menu, p, row, box, events)
 			end
 		end
 		-- Une page par planète, flèches pour tourner.
-		local nav = row()
+		local nav = row(52)
 		nav.BackgroundTransparency = 1
 		local back = box(nav, "TextButton", scale(0, 0), scale(0.18, 1), Ui.blue, "◀")
 		local name = box(nav, "TextLabel", scale(0.2, 0), scale(0.6, 1), ink, "")
 		local forward = box(nav, "TextButton", scale(0.82, 0), scale(0.18, 1), Ui.blue, "▶")
-		local grid = row()
-		grid.Size = UDim2.new(1, -6, 0, 290)
+		local grid = row(292)
 		local padding = Instance.new("UIPadding")
 		for _, side in { "Left", "Right", "Top", "Bottom" } do
 			padding["Padding" .. side] = UDim.new(0, 8)
 		end
 		padding.Parent = grid
 		local layout = Instance.new("UIGridLayout")
-		layout.CellSize = scale(0.235, 0.47)
-		layout.CellPadding = scale(0.02, 0.04)
+		local function resize()
+			local cols = if grid.AbsoluteSize.X < 385 then 3 else 4
+			grid.Size = UDim2.new(1, -8, 0, if cols == 3 then 412 else 290)
+			layout.CellSize = UDim2.new(1 / cols, -8, 0, 124)
+			layout.CellPadding = UDim2.fromOffset(8, 8)
+		end
+		grid:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
+		resize()
 		layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 		layout.SortOrder = Enum.SortOrder.LayoutOrder
 		layout.Parent = grid
-		local footer = label("")
+		local footer = label("", 74)
 		local function show()
 			for _, child in grid:GetChildren() do
 				if child:IsA("GuiObject") then
@@ -133,17 +122,17 @@ return function(menu, p, row, box, events)
 				)
 				cell.LayoutOrder = j
 				cell.UIStroke.Color = seen and spec.color or Ui.slate
-				portrait(cell, item, seen)
+				Ui.portrait(cell, item, seen).Size = scale(1, 0.62)
 				local caption = box(
 					cell,
 					"TextLabel",
-					scale(0, 0.7),
-					scale(1, 0.3),
+					scale(0, 0.62),
+					scale(1, 0.38),
 					ink,
 					seen and item.name or choice and "Choisir" or "???"
 				)
 				caption.BackgroundTransparency = 1
-				caption.TextColor3 = seen and spec.color or choice and Ui.gold or Color3.fromHex("8596B0")
+				caption.TextColor3 = seen and spec.color or choice and Ui.gold or Color3.fromHex("D2E0FF")
 				if choice then
 					cell.Activated:Connect(function()
 						events.Choose:FireServer(item.id)
@@ -206,7 +195,7 @@ return function(menu, p, row, box, events)
 	gift.Activated:Connect(function()
 		events.Reward:FireServer("gift")
 	end)
-	label("Missions du jour • Nouvelles à minuit UTC").TextColor3 = mint
+	label("Missions du jour • Minuit UTC", 44).TextColor3 = mint
 	for i, q in rewards.quests do
 		local goal = p.goals[i]
 		local done = p.quests[i] >= goal
@@ -237,7 +226,7 @@ return function(menu, p, row, box, events)
 	end)
 	label(
 		string.format(
-			"Saut %d → %d • Force/tap et revenus +%d %% → +%d %%",
+			"Saut %d → %d • Jambes et socles\n+%d %% → +%d %%",
 			p.jumps,
 			p.jumps + 1,
 			25 * p.jumps,
@@ -246,13 +235,16 @@ return function(menu, p, row, box, events)
 	)
 	label(
 		string.format(
-			"Argent → 0 $ • Puissance %d → 1 • Aimant %d → 0 • Chance achetée %d → 0",
+			"Argent → 0 $ • Puissance %d → 1\nAimant %d → 0 • Chance %d → 0",
 			p.power,
 			p.magnet,
 			p.luck
 		)
 	)
-	label("Conservés • Force, équipement, Carnet, poussière, compagnons, inventaire et socles")
+	label(
+		"Tu gardes tes jambes, ton équipement, le Carnet, la poussière, tes compagnons, ton sac et tes socles",
+		86
+	)
 	local jump = box(
 		row(),
 		"TextButton",

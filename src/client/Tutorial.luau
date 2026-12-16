@@ -6,20 +6,11 @@ local Config = game:GetService("ReplicatedStorage").Shared.Config
 local Upgrades = require(Config.Upgrades)
 local Layers = require(Config.Layers)
 local Flight = require(Config.Parent.Flight)
+local Economy = require(Config.Parent.Economy)
 local Ui = require(script.Parent.Ui)
 local fx = require(script.Parent.Effects)
 -- Promesse du tutoriel : même un lancer raté au niveau 1, sans Force, atteint les Nuages (et chaque vol rapporte une créature).
 assert(Flight.apogee(1, 0, 0) >= Layers[2].startY, "Premier lancer sous les Nuages")
-
-local function shown(gui)
-	while gui and gui:IsA("GuiObject") do
-		if not gui.Visible then
-			return false
-		end
-		gui = gui.Parent
-	end
-	return gui ~= nil
-end
 
 local function bought(p)
 	return p.power > 1 or p.magnet > 0 or p.luck > 0 or p.slots > 4 or p.gear > 1
@@ -29,9 +20,10 @@ end
 -- Ordre : lancer → poser la créature → s'entraîner → premier achat.
 -- Pas encore de créature (vol en cours) : on reste sur « lancer », pour ne fêter qu'à l'atterrissage.
 local function step(p)
-	if p.launches == 0 or (p.reps < 3 and not next(p.inv) and not next(p.placed)) then
+	local available = Economy.placeable(p)
+	if p.launches == 0 or (p.reps < 3 and not available and not next(p.placed)) then
 		return "launch"
-	elseif next(p.inv) and not next(p.placed) then
+	elseif available and not next(p.placed) then
 		return "collection"
 	elseif p.reps < 3 then
 		return "train"
@@ -46,8 +38,9 @@ local function objective(name, p, walking, charge)
 	if name == "launch" then
 		return if walking
 			then "🚀 Va au lanceur !"
-			elseif charge then "✨ Lâche dans l’or !"
-			else "👆 Maintiens LANCER"
+			elseif charge == 1 then "✨ Lâche maintenant !"
+			elseif charge then "✨ Attends la zone dorée !"
+			else "👆 Maintiens LANCE-MOI !"
 	elseif name == "collection" then
 		return "🐾 Pose ta créature !"
 	elseif name == "train" then
@@ -76,6 +69,7 @@ assert(step({
 	launches = 1,
 	reps = 0,
 	inv = { a = 1 },
+	pets = {},
 	placed = {},
 	power = 1,
 	magnet = 0,
@@ -83,6 +77,10 @@ assert(step({
 	slots = 4,
 	gear = 1,
 }) == "collection", "Étape socle")
+assert(
+	step({ launches = 1, reps = 0, inv = { a = 1 }, pets = { a = "force" }, placed = {} }) == "launch",
+	"Doublon en orbite"
+)
 assert(step({
 	launches = 2,
 	reps = 3,
@@ -124,36 +122,30 @@ end
 -- dimmed : conteneurs dont les boutons sont atténués hors de l'action attendue.
 return function(screen, targets, status, dimmed, remotes)
 	local player = game.Players.LocalPlayer
+	local controls = targets.launch.Parent
+	local hint, meter = controls.Conseil, controls.Jambes
 	-- Doigt animé : tape (toucher) ou reste appuyé (maintenir) sur le bouton à utiliser.
 	local finger = Instance.new("TextLabel")
 	finger.Name = "Guide"
 	finger.BackgroundTransparency = 1
 	finger.Font = Ui.font
 	finger.TextScaled = true
-	finger.Text = "👆"
-	finger.Size = UDim2.fromOffset(64, 64)
-	finger.AnchorPoint = Vector2.new(0.3, 0)
+	finger.Text = "👇"
+	finger.Size = UDim2.fromOffset(42, 42)
+	finger.AnchorPoint = Vector2.new(0.5, 1)
 	finger.ZIndex = 20
 	finger.Visible = false
 	finger.Parent = screen
 	local press = Instance.new("UIScale")
 	press.Parent = finger
-	local gesture =
-		Ui.box(finger, "TextLabel", UDim2.new(0.3, 0, 1, 2), UDim2.fromOffset(150, 34), Ui.ink, "")
-	gesture.AnchorPoint = Vector2.new(0.5, 0)
-	gesture.UICorner.CornerRadius = UDim.new(0.5, 0)
-	gesture.UITextSizeConstraint.MaxTextSize = 28
-	gesture.ZIndex = 20
-	-- Objectif épinglé sous les compteurs, au centre (loin de la liste des joueurs et des contrôles tactiles).
-	local banner = Ui.center(
-		Ui.box(screen, "TextLabel", UDim2.new(0.5, 0, 0, 146), UDim2.fromOffset(360, 56), Ui.ink, "")
-	)
+	-- Le guide occupe l'emplacement du conseil normal, sans cacher la jauge.
+	local banner = Ui.box(controls, "TextLabel", hint.Position, hint.Size, Ui.ink, "")
 	banner.Name = "Objectif"
 	banner.TextColor3 = Ui.gold
 	banner.UIStroke.Color = Ui.gold
 	banner.UIStroke.Thickness = 4
 	banner.UICorner.CornerRadius = UDim.new(0.5, 0)
-	banner.UITextSizeConstraint.MaxTextSize = 36
+	banner.UITextSizeConstraint.MaxTextSize = 24
 	banner.ZIndex = 7
 	banner.Visible = false
 	local pop = Instance.new("UIScale")
@@ -161,26 +153,25 @@ return function(screen, targets, status, dimmed, remotes)
 	-- Créature trouvée : un seul tap pour la poser sur le premier socle libre.
 	local place = Ui.center(
 		Ui.box(
-			screen,
+			controls,
 			"TextButton",
-			UDim2.new(0.5, 0, 1, -160),
-			UDim2.fromOffset(250, 66),
+			UDim2.new(0.5, 0, 0, -3),
+			UDim2.new(0.92, 0, 0, 54),
 			Ui.gold,
 			"🐾 Pose-la !"
 		)
 	)
+	place.TextStrokeTransparency = 1
 	place.TextColor3 = Ui.ink
 	place.UITextSizeConstraint.MaxTextSize = 36
 	place.UICorner.CornerRadius = UDim.new(0.5, 0)
 	place.ZIndex = 7
 	place.Visible = false
-	local pulse = Instance.new("UIScale")
-	pulse.Parent = place
 	local done = Ui.center(
-		Ui.box(screen, "TextLabel", UDim2.new(0.5, 0, 0, 146), UDim2.fromOffset(360, 56), Ui.green, "")
+		Ui.box(screen, "TextLabel", UDim2.new(0.5, 0, 0, 118), UDim2.new(0.6, 0, 0, 42), Ui.green, "")
 	)
 	done.UICorner.CornerRadius = UDim.new(0.5, 0)
-	done.UITextSizeConstraint.MaxTextSize = 36
+	done.UITextSizeConstraint.MaxTextSize = 26
 	done.ZIndex = 8
 	done.Visible = false
 	-- Faisceau du joueur vers son lanceur.
@@ -197,7 +188,7 @@ return function(screen, targets, status, dimmed, remotes)
 	local from, current, home, active, started, profile, latest, cheer
 	local walkUntil, nextWalk, dimFor, nextDim = 0, 0, false, 0
 
-	-- Atténue et bloque tous les boutons sauf la cible (rien n'est atténué hors du tutoriel).
+	-- Une seule cible mise en avant, les autres actions restent disponibles.
 	local function dim(target)
 		for _, container in dimmed do
 			for _, button in container:GetDescendants() do
@@ -221,7 +212,6 @@ return function(screen, targets, status, dimmed, remotes)
 					elseif shade and not off then
 						shade:Destroy()
 					end
-					button.Interactable = not off
 				end
 			end
 		end
@@ -245,6 +235,7 @@ return function(screen, targets, status, dimmed, remotes)
 			place.Interactable = true
 		end
 		profile, current = p, name
+		hint.Visible, meter.Visible = not name, name ~= "collection"
 		if not name then
 			active = false
 			banner.Visible, place.Visible, finger.Visible, beam.Enabled = false, false, false, false
@@ -253,7 +244,7 @@ return function(screen, targets, status, dimmed, remotes)
 	end
 
 	place.Activated:Connect(function()
-		local id = profile and next(profile.inv)
+		local id = profile and Economy.placeable(profile)
 		if id and place.Interactable then
 			place.Interactable = false
 			fx.sound("click")
@@ -266,13 +257,15 @@ return function(screen, targets, status, dimmed, remotes)
 	end)
 
 	RunService:BindToRenderStep("Tutoriel", Enum.RenderPriority.Camera.Value + 1, function()
-		local flying, charge = status()
+		local flying, charge, menu = status()
 		if not flying and latest then
 			-- Profils reçus en vol : appliqués à l'atterrissage, pour fêter une seule fois.
 			apply(latest)
 			latest = nil
 		end
-		local busy = flying or screen:FindFirstChild("Reveal") ~= nil
+		local busy = flying
+			or (menu ~= nil and not (current == "upgrades" and menu == "upgrades"))
+			or screen:FindFirstChild("Reveal") ~= nil
 		if cheer and not busy then
 			celebrate(cheer)
 			cheer = nil
@@ -306,10 +299,9 @@ return function(screen, targets, status, dimmed, remotes)
 		if far and os.clock() < walkUntil and camera.CameraType == Enum.CameraType.Custom then
 			camera.CFrame = camera.CFrame:Lerp(CFrame.lookAt(camera.CFrame.Position, home), 0.06)
 		end
-		banner.Visible = not busy
+		banner.Visible = not busy and current ~= "collection"
 		banner.Text = objective(current, profile, far, charge)
 		place.Visible = current == "collection" and not busy
-		pulse.Scale = 1 + 0.06 * math.sin(os.clock() * 8)
 		local target = if current == "collection" then place else targets[current]
 		if type(target) == "function" then
 			target = target()
@@ -328,23 +320,18 @@ return function(screen, targets, status, dimmed, remotes)
 			pad.WorldPosition = home
 			beam.Transparency = NumberSequence.new(0.35 + 0.25 * math.sin(os.clock() * 6))
 		end
-		finger.Visible = target ~= nil and not busy and not far and shown(target)
+		finger.Visible = target ~= nil and not busy and not far and Ui.shown(target) and not charge
 		if not finger.Visible then
 			return
 		end
-		-- Maintenir : doigt appuyé, « LÂCHE ! » quand la jauge est dans l'or ; toucher : petites tapes.
-		local hold = current == "launch" or current == "train"
-		local tap = (os.clock() * 1.4) % 1 < 0.25
-		local down = if hold then charge == nil or charge < 1 else tap
+		-- Le doigt disparaît dès la charge pour laisser la jauge dégagée.
+		local down = (os.clock() * 1.4) % 1 < 0.35
 		press.Scale = if down then 0.85 else 1
-		gesture.Text = if not hold
-			then "TOUCHE"
-			elseif charge == 1 then "LÂCHE !"
-			elseif charge then "Attends l’or…"
-			else "MAINTIENS"
-		gesture.TextColor3 = if charge == 1 then Ui.gold else Color3.new(1, 1, 1)
 		local at, size = target.AbsolutePosition, target.AbsoluteSize
-		finger.Position = UDim2.fromOffset(at.X + size.X / 2, at.Y + size.Y / 2 + (if down then 0 else 14))
+		local nearTop = at.Y < 58
+		finger.Text = if nearTop then "👆" else "👇"
+		local y = if nearTop then at.Y + size.Y + 38 else at.Y + 10
+		finger.Position = UDim2.fromOffset(at.X + size.X / 2, y + (if down then 0 else nearTop and 8 or -8))
 	end)
 
 	return function(p, origin)

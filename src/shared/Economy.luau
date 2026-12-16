@@ -2,6 +2,8 @@
 local items = require(script.Parent.Config.Items)
 local rarities = require(script.Parent.Config.Rarities)
 local Economy = {}
+Economy.bonuses = { force = 0.1, magnet = 2, income = 0.1 }
+Economy.secondPetAt = 50
 function Economy.incomeOf(id: string)
 	local item = items.ById[id]
 	return rarities[item.rarity].base * 1.8 ^ (item.layer - 1)
@@ -25,26 +27,34 @@ function Economy.percent(p: any)
 	return math.floor(100 * found / total)
 end
 function Economy.capacity(p: any)
-	return Economy.percent(p) >= 50 and 2 or 1
+	return (p.orbitTier == 2 or Economy.percent(p) >= Economy.secondPetAt) and 2 or 1
 end
-function Economy.count(p: any, kind: string)
+function Economy.placeable(p: any): string?
+	for id in p.inv do
+		if not p.pets[id] then
+			return id
+		end
+	end
+	return nil
+end
+function Economy.count(p: any, kind: string?)
 	local n = 0
 	for _, bonus in p.pets do
-		if bonus == kind then
+		if not kind or bonus == kind then
 			n += 1
 		end
 	end
 	return math.min(2, n)
 end
 function Economy.tap(p: any)
-	return 1 + 0.25 * p.jumps + 0.1 * Economy.count(p, "force")
+	return 1 + 0.25 * p.jumps + Economy.bonuses.force * Economy.count(p, "force")
 end
 function Economy.luck(p: any)
 	return p.luck + math.floor(Economy.percent(p) / 25)
 end
 function Economy.rate(id: string, p: any)
 	return Economy.incomeOf(id)
-		* (1 + 0.25 * p.jumps + 0.1 * Economy.count(p, "income"))
+		* (1 + 0.25 * p.jumps + Economy.bonuses.income * Economy.count(p, "income"))
 		* (Economy.complete(items.ById[id].layer, p.seen) and 1.1 or 1)
 end
 function Economy.weakest(p: any)

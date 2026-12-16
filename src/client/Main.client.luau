@@ -2,6 +2,7 @@ local storage = game:GetService("ReplicatedStorage")
 local events = storage:WaitForChild("Remotes")
 for _, name in
 	{
+		"BuyPass",
 		"Train",
 		"Gear",
 		"Auto",
@@ -29,7 +30,20 @@ end
 local shared = storage:WaitForChild("Shared")
 local config = shared:WaitForChild("Config")
 for _, name in
-	{ "Layers", "Items", "Rarities", "Upgrades", "Sounds", "Lore", "Gear", "Text", "Rewards", "Looks", "Vfx" }
+	{
+		"Layers",
+		"Items",
+		"Rarities",
+		"Upgrades",
+		"Sounds",
+		"Lore",
+		"Gear",
+		"Text",
+		"Rewards",
+		"Shop",
+		"Looks",
+		"Vfx",
+	}
 do
 	config:WaitForChild(name)
 end
@@ -38,4 +52,3 @@ local hud = require(script.Parent:WaitForChild("Hud")).start(events)
 require(script.Parent:WaitForChild("FlightController")).start(events, hud)
 events.State:FireServer()
 require(script.Parent.Exhibits)
-require(script.Parent.ShopUi)

@@ -86,33 +86,9 @@ function Economy.start(events, listen)
 		drops.show(events, player, drops.grant(p, id), "Choix")
 		Economy.push(player, true)
 	end)
-	listen("Pet", "string", function(player, action)
-		local p = Data.get(player)
-		local kind, id = action:match("^(%a+):(.+)$")
-		if not id or not items.ById[id] then
-			return
-		end
-		if kind == "off" and p.pets[id] then
-			p.pets[id] = nil
-			p.inv[id] = (p.inv[id] or 0) + 1
-		elseif (kind == "force" or kind == "magnet" or kind == "income") and p.inv[id] and not p.pets[id] then
-			local n = 0
-			for _ in p.pets do
-				n += 1
-			end
-			if n >= values.capacity(p) then
-				return
-			end
-			take(p, id)
-			p.pets[id] = kind
-		else
-			return
-		end
-		Economy.push(player, true)
-	end)
 	listen("Replace", "string", function(player, id)
 		local p = Data.get(player)
-		if not p.inv[id] then
+		if not p.inv[id] or p.pets[id] then
 			return
 		end
 		local slot, rate = values.weakest(p)
@@ -127,7 +103,7 @@ function Economy.start(events, listen)
 	end)
 	listen("Place", "string", function(player, id)
 		local p = Data.get(player)
-		if not p or not items.ById[id] or (p.inv[id] or 0) < 1 then
+		if not p or not items.ById[id] or p.pets[id] or (p.inv[id] or 0) < 1 then
 			return
 		end
 		for i = 1, p.slots do

@@ -26,6 +26,7 @@ end
 
 function Controller.start(remotes, hud)
 	local items = require(shared.Config.Items).ById
+	local Creatures = require(shared.Creatures)
 	local function watch(owner)
 		local bodies = {}
 		local function refresh()
@@ -34,28 +35,18 @@ function Controller.start(remotes, hud)
 			end
 			table.clear(bodies)
 			for id in (owner:GetAttribute("Orbit") or ""):gmatch("[^,]+") do
-				local item = items[id]
-				local body = ball(workspace, item.name, Vector3.one * 1.35, item.color)
-				local tag = Instance.new("BillboardGui")
-				tag.Size = UDim2.fromOffset(115, 22)
-				tag.StudsOffset = Vector3.yAxis * 1.35
-				tag.MaxDistance = 50
-				tag.Parent = body
-				local label = Instance.new("TextLabel")
-				label.Size = UDim2.fromScale(1, 1)
-				label.BackgroundTransparency = 1
-				label.TextColor3 = item.color
-				label.TextStrokeTransparency = 0.25
-				label.Text = item.name
-				label.Parent = tag
+				local body = Creatures.build(items[id], CFrame.identity)
+				local size = body:GetExtentsSize()
+				body:ScaleTo(1.9 / math.max(size.X, size.Y, size.Z))
 				table.insert(bodies, body)
 			end
 		end
-		owner:GetAttributeChangedSignal("Orbit"):Connect(refresh)
+		local changed = owner:GetAttributeChangedSignal("Orbit"):Connect(refresh)
 		refresh()
 		local connection
 		connection = RunService.RenderStepped:Connect(function()
 			if not owner.Parent then
+				changed:Disconnect()
 				connection:Disconnect()
 				for _, body in bodies do
 					body:Destroy()
@@ -63,13 +54,18 @@ function Controller.start(remotes, hud)
 				return
 			end
 			local root = owner.Character and owner.Character:FindFirstChild("HumanoidRootPart")
+			local visible = root and (root.Position - workspace.CurrentCamera.CFrame.Position).Magnitude < 150
 			for i, body in bodies do
-				local a = os.clock() * 2 + i * math.pi
-				body.Transparency = root and 0 or 1
-				body.BillboardGui.Enabled = root ~= nil
-				if root then
-					body.Position = root.Position
-						+ Vector3.new(3 * math.cos(a), 1 + 0.4 * math.sin(2 * a), 3 * math.sin(a))
+				if visible then
+					local a = os.clock() * 1.35 + i * math.pi
+					local at = root.Position
+						+ Vector3.new(3 * math.cos(a), 1.2 + 0.32 * math.sin(2 * a), 3 * math.sin(a))
+					body:PivotTo(CFrame.new(at) * CFrame.Angles(0, -a - math.pi / 2, 0.1 * math.sin(a)))
+					if not body.Parent then
+						body.Parent = workspace
+					end
+				elseif body.Parent then
+					body.Parent = nil
 				end
 			end
 		end)

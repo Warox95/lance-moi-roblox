@@ -4,6 +4,8 @@ local Data = {}
 local config = game:GetService("ReplicatedStorage").Shared.Config
 local items = require(config.Items).ById
 local upgrades = require(config.Upgrades)
+local values = require(config.Parent.Economy)
+local Orbit = require(script.Parent.Orbit)
 local sessions = {}
 local closing = false
 local store
@@ -122,16 +124,16 @@ local function validProfile(p)
 		end
 		local count = 0
 		for id, kind in p.pets do
-			if
-				not items[id]
-				or not p.seen[id]
-				or (kind ~= "force" and kind ~= "income" and kind ~= "magnet")
-			then
+			if not items[id] or not p.seen[id] or not values.bonuses[kind] then
 				return false
 			end
 			count += 1
 		end
-		if count > require(config.Parent.Economy).capacity(p) then
+		local tier = p.orbitTier
+		if tier ~= nil and (not validNumber(tier) or tier % 1 ~= 0 or tier < count) then
+			return false
+		end
+		if (tier or count) > values.capacity(p) then
 			return false
 		end
 	end
@@ -219,6 +221,7 @@ function Data.load(player)
 		placed[tonumber(slot)] = id
 	end
 	profile.placed = placed
+	Orbit.load(profile)
 	if not ok then
 		warn("Mode mémoire sans sauvegarde pour", player.Name)
 	end

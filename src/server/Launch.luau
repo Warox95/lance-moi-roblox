@@ -8,6 +8,7 @@ local Layers = require(shared.Config.Layers)
 local Upgrades = require(shared.Config.Upgrades)
 local Data = require(script.Parent.PlayerData)
 local Economy = require(script.Parent.Economy)
+local Orbit = require(script.Parent.Orbit)
 local Plots = require(script.Parent.Plots)
 local rng = Random.new()
 local held, lastJump = {}, {}
@@ -44,7 +45,7 @@ local function launch(player, quality, bonus)
 		apogee = height,
 		level = Flight.destination(height),
 		pickups = {},
-		radius = Upgrades.magnet.radius(p.magnet) + 2 * values.count(p, "magnet"),
+		radius = Upgrades.magnet.radius(p.magnet) + values.bonuses.magnet * values.count(p, "magnet"),
 	}
 	plan.landAt = Flight.landingTime(plan.level)
 	plan.total = plan.landAt + Flight.destinationTime
@@ -293,6 +294,16 @@ function Launch.start(remotes, listen)
 					glow:Destroy()
 				end
 			end
+		end
+	end)
+	listen("Pet", "string", function(player, action)
+		-- Le rayon est fixé au départ : le bonus ne change qu'au sol.
+		if flights[player] or queue[player] then
+			return
+		end
+		local kind, id = action:match("^(%a+):(.+)$")
+		if id and Orbit.set(Data.get(player), id, kind) then
+			Economy.push(player)
 		end
 	end)
 	listen("Reward", "string", function(player, action)

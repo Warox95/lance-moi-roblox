@@ -1,6 +1,7 @@
 local config = game.ReplicatedStorage.Shared.Config
 local items = require(config.Items).ById
 local rarities = require(config.Rarities)
+local Orbit = require(script.Parent.Orbit)
 local Drops = {}
 function Drops.grant(p, id)
 	local entry = { id = id, new = not p.seen[id] }
@@ -12,6 +13,9 @@ function Drops.grant(p, id)
 	end
 	p.inv[id] = (p.inv[id] or 0) + 1
 	p.seen[id] = true
+	if entry.new then
+		Orbit.unlock(p)
+	end
 	entry.rate = require(config.Parent.Economy).rate(id, p)
 	return entry
 end

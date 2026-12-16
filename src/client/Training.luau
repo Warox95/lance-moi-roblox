@@ -15,11 +15,13 @@ return function(screen, controls, events, api)
 		scale(0.5, 0.55),
 		scale(0.5, 0.45),
 		gold,
-		touch and "MAINTIENS" or "MAINTIENS [E]"
+		touch and "💪 JAMBES" or "💪 JAMBES [E]"
 	)
 	tap.Name = "Entrainer"
 	tap.TextColor3 = ink
+	tap.TextStrokeTransparency = 1
 	local meter = box(controls, "TextLabel", UDim2.fromOffset(0, -35), UDim2.new(1, 0, 0, 30), ink, "")
+	meter.Name = "Jambes"
 	local fill = box(meter, "Frame", scale(0, 0.82), scale(0, 0.18), gold)
 	local rank, power, target, shown, pad
 	local function update(force)
@@ -49,7 +51,7 @@ return function(screen, controls, events, api)
 			return
 		end
 		shown += (target - shown) * math.min(1, dt * 18)
-		meter.Text = ranks[rank] .. " • Force des jambes " .. math.round(shown) .. " 💪"
+		meter.Text = ranks[rank] .. "  •  💪 " .. Ui.short(math.round(shown)) .. " XP"
 	end)
 	local held
 	local function release(input)
@@ -115,7 +117,7 @@ return function(screen, controls, events, api)
 					+ Vector3.yAxis * math.clamp(24 - (root.Position.Y - 4) * 5, 4, 24)
 			end
 		end
-		Ui.popup(tap, "+" .. gain .. " 💪", gold)
+		Ui.popup(tap, string.format("+%.2f", gain):gsub("0+$", ""):gsub("%.$", "") .. " XP", gold)
 	end)
 	return function(p, origin)
 		power = p.power
