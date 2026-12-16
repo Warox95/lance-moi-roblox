@@ -45,6 +45,15 @@ Format : `- [domaine] règle · source`. Les skills `roblox-*` détaillent chaqu
 - [modèle IA] Pour coder beaucoup avec un petit forfait, il préfère Opus à Astra 6.3 (peur d'épuiser le quota) ; chez nous : tester le même correctif Luau sur deux modèles et comparer erreurs, reprises et quota · vidéo du 14/12/2026, non vérifié
 - [boucle type] Make Cards : dessiner des cartes → faire des paquets → servir des clients → embaucher → agrandir l'usine (tycoon où l'on crée soi-même ce qu'on vend) · fiche Roblox Make Cards
 
+## Discord 14-15/12 (en attente de vérification Codex) · brut/conseils_discord_14-15dec.txt, brut/discord2_analyse_ia.md
+- [algo] Priorité au temps de jeu : s'il monte, J1 suit ; l'algo regarde surtout temps de jeu, J1 et engagement · avis Discord, à vérifier
+- [mesure] Mettre nos propres stats dans le jeu (temps de jeu, J1) car les analytics Roblox sont décalées ; vue quotidienne débloquée vers 1 000 visites · avis Discord, seuil à vérifier
+- [pubs] Viser au moins 2 % de CTR ; calculer le CPP soi-même (stats de pub décalées) ; cibler l'âge du jeu, sinon on paie des clics de joueurs qui ne peuvent pas jouer ; le 16+ coûte plus cher · avis Discord, à vérifier
+- [outils] Sites d'IA « miniature/UI » (thumblox, ForgeGUI) jugés décevants par les devs ; Blender est gratuit ; Meshy pour la 3D par IA à tester (licence à vérifier) · avis Discord
+
+## Son
+- [SFX] Les sons peuvent se fabriquer avec Claude en empilant des enregistrements libres de droits selon un plan JSON (fichier, début, volume, pitch) ; ne pas installer de skill « lien en bio » sans l'avoir lu · brut/tiktok_lokio_sfx.md
+
 ## Compilation des rapports de recherche (premier jet IA gratuite, à vérifier par Codex)
 - **Permettre au joueur d'agir immédiatement avec une action compréhensible sans tutoriel bloquant** (source : docs/recherche/7_conseils_createurs_et_discord.md)
 - **Recevoir l'outil de départ et gagner un premier vrai résultat en moins d'une minute** (source : docs/recherche/RAPPORT.md)

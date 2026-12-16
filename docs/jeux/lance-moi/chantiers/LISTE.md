@@ -1,5 +1,7 @@
 # Grands chantiers vers le niveau des jeux viraux (ordre de passage)
 
+> **16/12 : jeu abandonné par l'utilisateur** (un concurrent fait mieux, et la DA n'est pas dans une niche qui marche). Chantiers arrêtés. Garder docs/LECONS.md et les lanceurs tools/chantier*.sh, tools/file_chantiers.sh pour le prochain jeu.
+
 Mandat de l'utilisateur (15/12, 21 h) : avancer en autonomie, un chantier à la fois, chacun sur sa branche, fusionné dans master quand stylua, selene et rojo build passent. L'utilisateur n'est sollicité que pour tester en jeu ou pour une décision qui change le jeu. Codeur : son autre compte Claude via OmniRoute (`tools/chantier.sh`), puis Codex à partir de minuit.
 
 Sources : `docs/recherche/8_mecaniques_top30.md` (section 4), skills `roblox-beau-jeu`, `roblox-premiere-session`, `roblox-boucles-progression`.
