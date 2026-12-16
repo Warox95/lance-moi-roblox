@@ -1,6 +1,16 @@
 # STYLE.md — Kick a Ball As Far As You Can
 
 
+
+## 00. Modèle de disposition (capture de l'utilisateur, 16/12) — prime sur §3
+Image : /mnt/project-files/kick-a-ball/reference/layout_reference_user.png (dans la bibliothèque du projet, type « Snipe For Animals »). Même schéma dans les 4 TikToks.
+- Sol vert vif en **damier** (grandes dalles, légère texture briques/Lego). Chaque joueur a sa **parcelle clôturée** (barrières en bois), côte à côte avec les autres.
+- Un **long couloir/tunnel de frappe** devant les parcelles.
+- Décor **voxel/blocky saturé et dense** autour : arbres, sapins de Noël décorés, bonhommes de neige, cadeaux, collines en gradins ; ciel bleu. Thème Noël à proposer.
+- UI : objectif du moment en gros texte blanc gras à contour noir en haut au centre (« Tape ton premier ballon ! ») ; à gauche, boutons carrés à grande icône + libellé (Boutique, Collection) ; à droite, boutons colorés (Pass rouge, Équipe orange) ; petits compteurs en bas à gauche ; minuteur d'événement en bas à droite ; étiquettes flottantes « $/s » au-dessus des footballeurs ; flèche jaune de guidage.
+- Idée utilisateur : une **équipe en 4-3-3 + gardien (11 places)** où se placent les footballeurs collectés, jusqu'à une « finale ».
+L'ancienne disposition (stade-base 64×56 + piste flottante) est abandonnée.
+
 ## 0. Références principales (TikToks de l'utilisateur) — priorité n°1
 Liens : https://vm.tiktok.com/ZGd47p7UC/ · https://vm.tiktok.com/ZGd4742Hp/ · https://vm.tiktok.com/ZGd47QgFd/ · https://vm.tiktok.com/ZGd47EF7U/ (analyse : docs/LECONS.md l. 54-55, section Discord 14-15/12, [UI]).
 On en prend :
