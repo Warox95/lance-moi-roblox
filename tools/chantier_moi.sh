@@ -11,7 +11,7 @@ wt=.worktrees/$br
 rm -rf "$wt/graphify-out"; cp -r graphify-out "$wt/" 2>/dev/null
 cd "$wt"
 
-claude -p "$brief" --model "$model" --effort ${EFFORT:-max} --permission-mode acceptEdits --strict-mcp-config \
+claude -p "$brief" --model "$model" --effort ${EFFORT:-high} --permission-mode acceptEdits --strict-mcp-config \
   --allowedTools "Read,Edit,Write,Glob,Grep,Bash(git *),Bash(stylua*),Bash(selene*),Bash(rojo*),Bash(graphify*),Bash(ls*),Bash(cat*),Bash(grep*),Bash(python tools/delegue.py*)" \
   > "../$br.log" 2>&1
 echo "FIN code=$? ; journal .worktrees/$br.log"
