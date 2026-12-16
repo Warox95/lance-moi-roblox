@@ -44,6 +44,8 @@ function Controller.start(remotes, hud)
 				local label = Instance.new("TextLabel")
 				label.Size = UDim2.fromScale(1, 1)
 				label.BackgroundTransparency = 1
+				label.Font = Enum.Font.FredokaOne
+				label.TextScaled = true
 				label.TextColor3 = item.color
 				label.TextStrokeTransparency = 0.25
 				label.Text = item.name
@@ -283,8 +285,10 @@ function Controller.start(remotes, hud)
 			end
 			state = nextState
 			if state.summit then
-				local found = items[state.summit]
-				item.name, item.color, item.rarity = found.name, found.color, found.rarity
+				-- Fiche complète (id, couche, rareté…) : l'île construit la vraie créature avec Creatures.build.
+				for key, value in items[state.summit] do
+					item[key] = value
+				end
 			end
 			if state.done then
 				finishAt = os.clock() + 2.6
@@ -334,7 +338,16 @@ function Controller.start(remotes, hud)
 				hud.banner(require(shared.Config.Text).tutorial_landed[1])
 			end
 		end
-		local landingView = CFrame.lookAt(center + Vector3.new(2, 6, 16), center + Vector3.new(2, 0, -2))
+		local focus = center + Vector3.new(2, 0, -2)
+		local landingView = CFrame.lookAt(focus + Vector3.new(0, 6, 18), focus)
+		-- Arrivée : un tour de caméra de 2,8 s autour du joueur, qui monte à mi-tour (au-dessus du décor) et se
+		-- repose sur landingView. Départ vers la droite : la capsule s'ouvre (1,25 s) loin du grand repère du fond.
+		local function orbit(elapsed)
+			local u = math.clamp(elapsed / 2.8, 0, 1)
+			local lift = math.sin(math.pi * u)
+			local turn = CFrame.Angles(0, 2 * math.pi * u * u * (3 - 2 * u), 0)
+			return CFrame.lookAt(focus + turn * Vector3.new(0, 6 + 12 * lift, 18 + 8 * lift), focus)
+		end
 		RunService:BindToRenderStep("LanceMoiVol", Enum.RenderPriority.Camera.Value + 1, function(dt)
 			local t = math.max(0, workspace:GetServerTimeNow() - plan.start)
 			if
@@ -388,7 +401,7 @@ function Controller.start(remotes, hud)
 				end
 				hud.pickup.Visible = elapsed >= 1.25 and item.name ~= nil and not collected and back == 0
 				if hud.pickup.Visible then
-					hud.pickup.Text = "Ramasser • " .. item.name
+					hud.pickup.Text = "🐾 Ramasser " .. item.name
 					if (walk - Vector3.new(5, 0, -2)).Magnitude < 3 then
 						take()
 					end
@@ -397,6 +410,7 @@ function Controller.start(remotes, hud)
 				if not landed then
 					landed = true
 					fx.burst(center - Vector3.yAxis * 2, false)
+					hud.arrival(Layers[level])
 				end
 				local impact = math.max(0, 1 - elapsed / 0.6)
 				local squash = math.sin(elapsed * 16) * impact
@@ -409,7 +423,7 @@ function Controller.start(remotes, hud)
 					* CFrame.Angles(-0.35 * math.max(0, squash), 0, 0)
 				root.AssemblyLinearVelocity = Vector3.zero
 				root.AssemblyAngularVelocity = Vector3.zero
-				camera.CFrame = (landingView * CFrame.new(0, shake * math.sin(elapsed * 94), -back * 12)):Lerp(
+				camera.CFrame = (orbit(elapsed) * CFrame.new(0, shake * math.sin(elapsed * 94), -back * 12)):Lerp(
 					oldFrame,
 					fade
 				)

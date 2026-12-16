@@ -6,21 +6,22 @@ local ranks = { "Débutant", "Sauteur", "Kangourou", "Catapulte humaine", "Fusé
 local thresholds = { 0, 25, 150, 1000, 5000, 25000, 100000 }
 local scale = UDim2.fromScale
 return function(screen, controls, events, api)
-	local box, gold, ink = Ui.box, Ui.gold, Ui.ink
+	local box, gold = Ui.box, Ui.gold
 	local service = game:GetService("UserInputService")
 	local touch = service.TouchEnabled and not service.KeyboardEnabled
 	local tap = box(
 		controls,
 		"TextButton",
-		scale(0.5, 0.55),
-		scale(0.5, 0.45),
+		UDim2.new(0.51, 0, 0, 94),
+		UDim2.new(0.49, 0, 0, 58),
 		gold,
-		touch and "MAINTIENS" or "MAINTIENS [E]"
+		touch and "💪 MAINTIENS" or "💪 MAINTIENS [E]"
 	)
 	tap.Name = "Entrainer"
-	tap.TextColor3 = ink
-	local meter = box(controls, "TextLabel", UDim2.fromOffset(0, -35), UDim2.new(1, 0, 0, 30), ink, "")
-	local fill = box(meter, "Frame", scale(0, 0.82), scale(0, 0.18), gold)
+	tap.UICorner.CornerRadius = UDim.new(0, 18)
+	tap.UITextSizeConstraint.MaxTextSize = 26
+	-- Rang et Force des jambes : barre dorée qui se remplit jusqu'au rang suivant.
+	local _, fill, meter = Ui.bar(controls, UDim2.new(0.5, 0, 0, 14), UDim2.new(1, 0, 0, 28), gold)
 	local rank, power, target, shown, pad
 	local function update(force)
 		target = force
@@ -36,7 +37,7 @@ return function(screen, controls, events, api)
 		rank = n
 		fill.Size = scale(
 			if thresholds[n + 1] then (force - thresholds[n]) / (thresholds[n + 1] - thresholds[n]) else 1,
-			0.18
+			1
 		)
 		local apogee = Flight.apogee(power, 1, force)
 		api.forecast(apogee)
@@ -49,7 +50,7 @@ return function(screen, controls, events, api)
 			return
 		end
 		shown += (target - shown) * math.min(1, dt * 18)
-		meter.Text = ranks[rank] .. " • Force des jambes " .. math.round(shown) .. " 💪"
+		meter.Text = ranks[rank] .. " • Force " .. math.round(shown) .. " 💪"
 	end)
 	local held
 	local function release(input)

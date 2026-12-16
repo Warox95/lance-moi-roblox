@@ -9,7 +9,7 @@ local Creatures = require(shared.Creatures)
 local TweenService = game:GetService("TweenService")
 local scale = UDim2.fromScale
 local Ui = require(script.Parent.Ui)
-local ink, blue, mint = Ui.ink, Ui.green, Ui.mint
+local ink, green, mint = Ui.ink, Ui.green, Ui.mint
 local page = 1 -- page du Carnet, gardée d'une ouverture à l'autre
 
 -- Créature en 3D dans une vignette ; pas encore trouvée = silhouette noire.
@@ -176,8 +176,8 @@ return function(menu, p, row, box, events)
 		"TextButton",
 		scale(0, 0),
 		scale(1, 1),
-		claimed and ink or blue,
-		"Jour "
+		claimed and ink or green,
+		"📅 Jour "
 			.. day
 			.. "/7 • "
 			.. rewards.daily[day]
@@ -228,9 +228,11 @@ return function(menu, p, row, box, events)
 		end
 	end
 	local line = row()
+	line.BackgroundTransparency = 1
 	local input = box(line, "TextBox", scale(0, 0), scale(0.64, 1), ink, "")
-	input.PlaceholderText = "Code de lancement"
-	local apply = box(line, "TextButton", scale(0.66, 0), scale(0.34, 1), blue, "Valider")
+	input.PlaceholderText = "🎟️ Code de lancement"
+	input.PlaceholderColor3 = Color3.fromRGB(150, 162, 196)
+	local apply = box(line, "TextButton", scale(0.66, 0.06), scale(0.34, 0.88), green, "Valider")
 	apply.Activated:Connect(function()
 		events.Reward:FireServer("code:" .. input.Text)
 		input.Text = ""
@@ -258,8 +260,8 @@ return function(menu, p, row, box, events)
 		"TextButton",
 		scale(0, 0),
 		scale(1, 1),
-		p.moon and blue or ink,
-		p.moon and "Saut quantique • +25 %" or "Atteins la Lune pour sauter"
+		p.moon and Ui.blue or ink,
+		p.moon and "🌀 Saut quantique • +25 %" or "🌙 Atteins la Lune pour sauter"
 	)
 	local confirm = false
 	jump.Activated:Connect(function()
@@ -270,7 +272,8 @@ return function(menu, p, row, box, events)
 			events.Reward:FireServer("jump")
 		else
 			confirm = true
-			jump.Text = "Confirmer la remise à zéro"
+			jump.Text = "⚠️ Confirmer la remise à zéro"
+			jump.BackgroundColor3 = Ui.red
 		end
 	end)
 end

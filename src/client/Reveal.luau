@@ -21,18 +21,21 @@ local function describe(entry)
 		require(config.Layers)[item.layer].name
 	)
 end
-return function(screen, events)
+-- messages : pile des messages passagers du HUD (les nouvelles s'y rangent sous le toast).
+return function(screen, events, messages)
 	local box, center, flash = Ui.box, Ui.center, Ui.flash
-	local invite = center(
-		box(
-			screen,
-			"TextButton",
-			UDim2.new(0.5, 0, 1, -175),
-			UDim2.fromOffset(200, 42),
-			Ui.pink,
-			"👋 Inviter des amis"
-		)
+	-- À droite au milieu : loin de la liste des joueurs (haut) et du saut tactile (bas).
+	local invite = box(
+		screen,
+		"TextButton",
+		UDim2.new(1, -16, 0.56, 0),
+		UDim2.fromOffset(220, 50),
+		Ui.pink,
+		"👋 Inviter des amis"
 	)
+	invite.AnchorPoint = Vector2.new(1, 0.5)
+	invite.UICorner.CornerRadius = UDim.new(0.5, 0)
+	invite.UITextSizeConstraint.MaxTextSize = 26
 	invite.Visible = false
 	invite.Activated:Connect(function()
 		invite.Visible = false
@@ -44,11 +47,23 @@ return function(screen, events)
 			end
 		end)
 	end)
-	local card = center(box(screen, "TextLabel", scale(0.5, 0.86), UDim2.new(0.5, 0, 0, 56), ink, ""))
+	-- Trouvaille du sommet : carte en bas, au-dessus du bouton Ramasser, liseré de la couleur de la rareté.
+	local card =
+		center(box(screen, "TextLabel", UDim2.new(0.5, 0, 1, -134), UDim2.new(0.6, 0, 0, 60), ink, ""))
+	card.UICorner.CornerRadius = UDim.new(0, 18)
+	card.UIStroke.Thickness = 4
+	card.UITextSizeConstraint.MaxTextSize = 26
+	local cardWidth = Instance.new("UISizeConstraint")
+	cardWidth.MaxSize = Vector2.new(560, 60)
+	cardWidth.Parent = card
 	card.Visible = false
-	local news =
-		center(box(screen, "TextLabel", UDim2.new(0.5, 0, 0, 182), UDim2.new(0.6, 0, 0, 34), ink, ""))
-	news.ZIndex = 30
+	local news = box(messages, "TextLabel", UDim2.new(), UDim2.new(1, 0, 0, 36), ink, "")
+	news.LayoutOrder = 2
+	news.UICorner.CornerRadius = UDim.new(0.5, 0)
+	news.UITextSizeConstraint.MaxTextSize = 24
+	local newsWidth = Instance.new("UISizeConstraint")
+	newsWidth.MaxSize = Vector2.new(600, 36)
+	newsWidth.Parent = news
 	news.Visible = false
 	local rainbow = Instance.new("UIGradient")
 	local keys = {}
@@ -82,6 +97,7 @@ return function(screen, events)
 				fx.slowmo(rarity.color)
 			end
 			flash(card, describe(best), rarity.color, 1.5)
+			card.UIStroke.Color = rarity.color
 			return
 		end
 		local previous = screen:FindFirstChild("Reveal")
@@ -98,10 +114,8 @@ return function(screen, events)
 		end)
 		-- Tout le moment dure moins de 3 s ; un clic le passe.
 		game:GetService("Debris"):AddItem(cover, 2.9)
-		local function label(y, w, h, text, color)
-			local obj = center(box(cover, "TextLabel", scale(0.5, y), scale(w, h), ink, text))
-			obj.BackgroundTransparency = 1
-			obj.TextColor3 = color
+		local function label(y, w, h, text, color, max)
+			local obj = center(Ui.text(cover, scale(0.5, y), scale(w, h), text, color, max))
 			obj.TextWrapped = true
 			return obj
 		end
@@ -122,9 +136,10 @@ return function(screen, events)
 				elseif kind == "Choix" then "POUSSIÈRE • CHOIX"
 				elseif kind == "Cadeau" then "CADEAU DE PRÉSENCE"
 				else "JOUR 7",
-			white
+			Ui.gold,
+			44
 		)
-		label(0.94, 0.7, 0.05, "Toucher pour passer", white)
+		label(0.94, 0.7, 0.05, "👆 Toucher pour passer", white)
 		-- 1. Suspense : halo de la couleur de la rareté, capsule qui tremble de plus en plus fort et monte.
 		local glow = center(box(cover, "Frame", scale(0.5, 0.5), scale(0.5, 0.5), rarity.color))
 		glow.UICorner.CornerRadius = UDim.new(0.5, 0)
@@ -206,17 +221,9 @@ return function(screen, events)
 			})
 		end
 		-- 3. Gain en gros : rareté, nom, « NOUVEAU ! », revenu.
-		local tag = label(0.3, 0.6, 0.07, item.rarity, rarity.color)
-		tag.UITextSizeConstraint.MaxTextSize = 40
-		pop(tag, 0.3)
-		local name = label(0.42, 0.9, 0.14, item.name, white)
-		name.UITextSizeConstraint.MaxTextSize = 64
-		name.TextStrokeTransparency = 0
-		pop(name, 0.2, 0.4)
-		local gain = label(0.56, 0.8, 0.09, string.format("+%.1f $/s", best.rate), Ui.gold)
-		gain.UITextSizeConstraint.MaxTextSize = 48
-		gain.TextStrokeTransparency = 0
-		pop(gain, 0.3, 0.45)
+		pop(label(0.3, 0.6, 0.07, item.rarity, rarity.color, 40), 0.3)
+		pop(label(0.42, 0.9, 0.14, item.name, white, 64), 0.2, 0.4)
+		pop(label(0.56, 0.8, 0.09, string.format("+%.1f $/s", best.rate), Ui.gold, 48), 0.3, 0.45)
 		if best.luck then
 			local lucky = center(
 				box(
@@ -228,6 +235,7 @@ return function(screen, events)
 					"🍀 Chance x" .. best.luck .. " !"
 				)
 			)
+			lucky.UICorner.CornerRadius = UDim.new(0.5, 0)
 			lucky.UITextSizeConstraint.MaxTextSize = 32
 			lucky.Rotation = 4
 			task.delay(0.25, pop, lucky, 1.6, 0.35)
@@ -247,6 +255,8 @@ return function(screen, events)
 					"✨ NOUVEAU ! ✨"
 				)
 			)
+			banner.UICorner.CornerRadius = UDim.new(0.5, 0)
+			banner.UIStroke.Thickness = 4
 			banner.UITextSizeConstraint.MaxTextSize = 36
 			banner.Rotation = -6
 			banner.ZIndex = 20
@@ -257,7 +267,7 @@ return function(screen, events)
 			for _, entry in entries do
 				table.insert(lines, describe(entry):match("^[^\n]*"))
 			end
-			label(0.72, 0.9, 0.16, table.concat(lines, "\n"), white).UITextSizeConstraint.MaxTextSize = 24
+			label(0.72, 0.9, 0.16, table.concat(lines, "\n"), white, 24)
 		else
 			label(
 				0.72,

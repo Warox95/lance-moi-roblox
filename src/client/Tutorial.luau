@@ -146,7 +146,7 @@ return function(screen, targets, status, dimmed, remotes)
 	gesture.ZIndex = 20
 	-- Objectif épinglé sous les compteurs, au centre (loin de la liste des joueurs et des contrôles tactiles).
 	local banner = Ui.center(
-		Ui.box(screen, "TextLabel", UDim2.new(0.5, 0, 0, 146), UDim2.fromOffset(360, 56), Ui.ink, "")
+		Ui.box(screen, "TextLabel", UDim2.new(0.5, 0, 0, 152), UDim2.fromOffset(380, 56), Ui.ink, "")
 	)
 	banner.Name = "Objectif"
 	banner.TextColor3 = Ui.gold
@@ -158,18 +158,16 @@ return function(screen, targets, status, dimmed, remotes)
 	banner.Visible = false
 	local pop = Instance.new("UIScale")
 	pop.Parent = banner
-	-- Créature trouvée : un seul tap pour la poser sur le premier socle libre.
-	local place = Ui.center(
-		Ui.box(
-			screen,
-			"TextButton",
-			UDim2.new(0.5, 0, 1, -160),
-			UDim2.fromOffset(250, 66),
-			Ui.gold,
-			"🐾 Pose-la !"
-		)
+	-- Créature trouvée : un seul tap pour la poser sur le premier socle libre. Le bouton prend la place
+	-- du conseil et de la jauge, juste au-dessus des gros boutons (sous le pouce, rien ne chevauche).
+	local place = Ui.box(
+		targets.launch.Parent,
+		"TextButton",
+		UDim2.fromOffset(0, 32),
+		UDim2.new(1, 0, 0, 58),
+		Ui.gold,
+		"🐾 Pose-la !"
 	)
-	place.TextColor3 = Ui.ink
 	place.UITextSizeConstraint.MaxTextSize = 36
 	place.UICorner.CornerRadius = UDim.new(0.5, 0)
 	place.ZIndex = 7
@@ -177,7 +175,7 @@ return function(screen, targets, status, dimmed, remotes)
 	local pulse = Instance.new("UIScale")
 	pulse.Parent = place
 	local done = Ui.center(
-		Ui.box(screen, "TextLabel", UDim2.new(0.5, 0, 0, 146), UDim2.fromOffset(360, 56), Ui.green, "")
+		Ui.box(screen, "TextLabel", UDim2.new(0.5, 0, 0, 152), UDim2.fromOffset(380, 56), Ui.green, "")
 	)
 	done.UICorner.CornerRadius = UDim.new(0.5, 0)
 	done.UITextSizeConstraint.MaxTextSize = 36
@@ -201,7 +199,8 @@ return function(screen, targets, status, dimmed, remotes)
 	local function dim(target)
 		for _, container in dimmed do
 			for _, button in container:GetDescendants() do
-				if button:IsA("GuiButton") then
+				-- Le bouton « Pose-la ! » gère seul son verrou (anti double-tap de 2 s).
+				if button:IsA("GuiButton") and button ~= place then
 					local off = current ~= nil
 						and button ~= target
 						and not (target and target:IsDescendantOf(button))

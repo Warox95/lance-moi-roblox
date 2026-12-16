@@ -1,5 +1,7 @@
--- Style unique de l'interface : police FredokaOne, contours épais, coins arrondis, rebond, popups « +X ».
+-- Style unique de l'interface, façon simulateurs du top : police FredokaOne, texte blanc cerné de noir,
+-- contours UIStroke épais, coins arrondis, boutons « bonbon », rebond au survol et au clic, popups « +X ».
 local TweenService = game:GetService("TweenService")
+local Debris = game:GetService("Debris")
 local fx = require(script.Parent.Effects)
 local Ui = {}
 local rgb = Color3.fromRGB
@@ -8,7 +10,7 @@ Ui.ink, Ui.slate, Ui.blue, Ui.mint, Ui.gold =
 Ui.pink, Ui.green, Ui.orange, Ui.purple, Ui.red =
 	rgb(255, 105, 180), rgb(76, 208, 125), rgb(255, 150, 50), rgb(160, 95, 255), rgb(255, 80, 95)
 Ui.font = Enum.Font.FredokaOne
-local white, black = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
+local white, black, outline = Color3.new(1, 1, 1), Color3.new(0, 0, 0), rgb(14, 16, 34)
 
 function Ui.tween(obj, time, goal, style)
 	TweenService
@@ -26,6 +28,7 @@ function Ui.bounce(button)
 		return
 	end
 	local size = Instance.new("UIScale")
+	size.Name = "Bounce"
 	size.Parent = button
 	local function to(value)
 		Ui.tween(size, 0.18, { Scale = value }, Enum.EasingStyle.Back)
@@ -44,6 +47,7 @@ function Ui.bounce(button)
 	end)
 end
 
+-- Brique de base : fond arrondi + contour épais plus sombre que le fond ; avec un texte, texte blanc cerné.
 function Ui.box(parent, class, pos, size, color, caption)
 	local gui = Instance.new(class)
 	gui.BorderSizePixel = 0
@@ -54,18 +58,26 @@ function Ui.box(parent, class, pos, size, color, caption)
 		gui.Text = caption
 		gui.Font = Ui.font
 		gui.TextColor3 = white
-		gui.TextStrokeColor3 = black
-		gui.TextStrokeTransparency = 0.35
 		gui.TextScaled = true
 		local limit = Instance.new("UITextSizeConstraint")
 		limit.MaxTextSize = 22
 		limit.Parent = gui
 		local padding = Instance.new("UIPadding")
-		padding.PaddingLeft = UDim.new(0, 6)
-		padding.PaddingRight = UDim.new(0, 6)
-		padding.PaddingTop = UDim.new(0, 2)
-		padding.PaddingBottom = UDim.new(0, 2)
+		padding.PaddingLeft = UDim.new(0, 8)
+		padding.PaddingRight = UDim.new(0, 8)
+		padding.PaddingTop = UDim.new(0, 3)
+		padding.PaddingBottom = UDim.new(0, 3)
 		padding.Parent = gui
+		-- Contour du texte (UIStroke sur le texte) : lisible sur n'importe quel fond, même le ciel.
+		local line = Instance.new("UIStroke")
+		line.Name = "Outline"
+		line.Color = outline
+		line.Thickness = 2
+		line.LineJoinMode = Enum.LineJoinMode.Round
+		line.Parent = gui
+		gui:GetPropertyChangedSignal("TextTransparency"):Connect(function()
+			line.Transparency = gui.TextTransparency
+		end)
 	end
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, 12)
@@ -75,12 +87,20 @@ function Ui.box(parent, class, pos, size, color, caption)
 	stroke.Thickness = 3
 	stroke.Color = color:Lerp(black, 0.6)
 	stroke.Parent = gui
-	-- Le contour suit la transparence du fond (fondus, étiquettes sans fond).
+	-- Le contour suit le fond : fondus, étiquettes sans fond, bouton qui change de couleur.
 	gui:GetPropertyChangedSignal("BackgroundTransparency"):Connect(function()
 		stroke.Transparency = gui.BackgroundTransparency
 	end)
+	gui:GetPropertyChangedSignal("BackgroundColor3"):Connect(function()
+		stroke.Color = gui.BackgroundColor3:Lerp(black, 0.6)
+	end)
 	if gui:IsA("GuiButton") then
 		gui.AutoButtonColor = false
+		-- Bouton « bonbon » : haut clair, bas plus sombre.
+		local shade = Instance.new("UIGradient")
+		shade.Rotation = 90
+		shade.Color = ColorSequence.new(white, rgb(196, 196, 212))
+		shade.Parent = gui
 		Ui.bounce(gui)
 	end
 	gui.Parent = parent
@@ -90,6 +110,50 @@ end
 function Ui.center(gui)
 	gui.AnchorPoint = Vector2.new(0.5, 0.5)
 	return gui
+end
+
+-- Texte sans fond, cerné (titres, chiffres, popups) ; plus le texte est gros, plus le contour est épais.
+function Ui.text(parent, pos, size, caption, color, max)
+	local label = Ui.box(parent, "TextLabel", pos, size, Ui.ink, caption)
+	label.BackgroundTransparency = 1
+	label.TextColor3 = color or white
+	label.UITextSizeConstraint.MaxTextSize = max or 22
+	label.Outline.Thickness = math.clamp((max or 22) / 11, 2, 5)
+	return label
+end
+
+-- Pastille d'info arrondie (revenu, prochaine couche, boosts, messages).
+function Ui.chip(parent, pos, size, color)
+	local chip = Ui.center(Ui.box(parent, "TextLabel", pos, size, Ui.slate, ""))
+	chip.UICorner.CornerRadius = UDim.new(0.5, 0)
+	chip.TextColor3 = color or white
+	return chip
+end
+
+-- Barre de progression arrondie : fond, remplissage (taille X = progression) et texte par-dessus.
+function Ui.bar(parent, pos, size, color)
+	local track = Ui.center(Ui.box(parent, "Frame", pos, size, Ui.ink))
+	track.UICorner.CornerRadius = UDim.new(0.5, 0)
+	local fill = Ui.box(track, "Frame", UDim2.new(), UDim2.fromScale(0, 1), color)
+	fill.UICorner.CornerRadius = UDim.new(0.5, 0)
+	fill.UIStroke.Enabled = false
+	local label = Ui.text(track, UDim2.new(), UDim2.fromScale(1, 1), "")
+	label.ZIndex = 2
+	return track, fill, label
+end
+
+-- Réduit un bloc sur les écrans bas (téléphone à l'horizontale), jamais sous 60 % ;
+-- need = hauteur d'écran en dessous de laquelle on commence à réduire.
+function Ui.fit(gui, need)
+	local screen = gui:FindFirstAncestorOfClass("ScreenGui")
+	local fit = Instance.new("UIScale")
+	fit.Name = "Fit"
+	fit.Parent = gui
+	local function resize()
+		fit.Scale = math.clamp(screen.AbsoluteSize.Y / need, 0.6, 1)
+	end
+	screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
+	resize()
 end
 
 -- Message temporaire qui apparaît avec un petit rebond.
@@ -111,32 +175,24 @@ function Ui.flash(gui, caption, color, duration)
 	end)
 end
 
--- « +X » qui monte et s'efface au-dessus d'un élément de l'écran.
+-- « +X » qui jaillit, monte et s'efface au-dessus d'un élément de l'écran.
 function Ui.popup(anchor, caption, color)
 	local screen = anchor:FindFirstAncestorOfClass("ScreenGui")
 	if not screen or not anchor.Visible then
 		return
 	end
 	local at, size = anchor.AbsolutePosition, anchor.AbsoluteSize
-	local label = Instance.new("TextLabel")
-	label.AnchorPoint = Vector2.new(0.5, 0.5)
-	label.BackgroundTransparency = 1
-	label.Size = UDim2.fromOffset(150, 34)
-	label.Position = UDim2.fromOffset(at.X + size.X * (0.3 + 0.4 * math.random()), at.Y + size.Y)
-	label.Font = Ui.font
-	label.TextScaled = true
-	label.Text = caption
-	label.TextColor3 = color or Ui.gold
-	label.TextStrokeTransparency = 0
+	local start = UDim2.fromOffset(at.X + size.X * (0.3 + 0.4 * math.random()), at.Y + size.Y)
+	local label = Ui.center(Ui.text(screen, start, UDim2.fromOffset(200, 44), caption, color or Ui.gold, 34))
 	label.ZIndex = 40
+	label.Rotation = math.random(-8, 8)
 	local pop = Instance.new("UIScale")
 	pop.Scale = 0.4
 	pop.Parent = label
-	label.Parent = screen
 	Ui.tween(pop, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
-	Ui.tween(label, 0.9, { Position = label.Position - UDim2.fromOffset(0, 70) })
-	task.delay(0.5, Ui.tween, label, 0.4, { TextTransparency = 1, TextStrokeTransparency = 1 })
-	game:GetService("Debris"):AddItem(label, 1)
+	Ui.tween(label, 0.9, { Position = start - UDim2.fromOffset(0, 80) })
+	task.delay(0.55, Ui.tween, label, 0.35, { TextTransparency = 1 })
+	Debris:AddItem(label, 1)
 end
 
 -- Pluie de confettis depuis le haut du centre : fête une étape réussie.
@@ -161,7 +217,7 @@ function Ui.confetti(screen)
 			1.3,
 			{ Position = UDim2.fromScale(0.5 + x, 1.1), Rotation = bit.Rotation + 540 }
 		)
-		game:GetService("Debris"):AddItem(bit, 1.7)
+		Debris:AddItem(bit, 1.7)
 	end
 end
 
@@ -250,7 +306,7 @@ function Ui.celebrate(label, color)
 	wash.ZIndex = 29
 	wash.BackgroundTransparency = 0.25
 	Ui.tween(wash, 0.5, { BackgroundTransparency = 1 })
-	game:GetService("Debris"):AddItem(wash, 0.55)
+	Debris:AddItem(wash, 0.55)
 	Ui.confetti(screen)
 	fx.sound("perfect")
 	fx.shake(0.5, 0.3)
@@ -276,21 +332,16 @@ function Ui.column(screen)
 	column.Name = "Menu"
 	column.BackgroundTransparency = 1
 	column.AnchorPoint = Vector2.new(0, 0.5)
-	column.Position = UDim2.new(0, 16, 0.5, 10)
-	column.Size = UDim2.fromOffset(64, 360)
+	column.Position = UDim2.new(0, 18, 0.5, 0)
+	column.Size = UDim2.fromOffset(68, 400)
 	local layout = Instance.new("UIListLayout")
-	layout.Padding = UDim.new(0, 14)
+	layout.Padding = UDim.new(0, 16)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	layout.VerticalAlignment = Enum.VerticalAlignment.Center
 	layout.Parent = column
-	local fit = Instance.new("UIScale")
-	fit.Parent = column
-	local function resize()
-		fit.Scale = math.clamp((screen.AbsoluteSize.Y - 110) / 360, 0.6, 1)
-	end
-	screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
-	resize()
 	column.Parent = screen
+	Ui.fit(column, 460)
 	return column
 end
 
@@ -305,35 +356,37 @@ function Ui.short(n)
 	return tostring(n)
 end
 
--- Compteur du haut : pastille sombre + rond coloré avec icône ; renvoie l'étiquette du nombre.
+-- Compteur du haut : pastille sombre, rond coloré avec l'icône à cheval à gauche ; renvoie le nombre.
 function Ui.counter(parent, pos, icon, color)
-	local pill = Ui.center(Ui.box(parent, "Frame", pos, UDim2.fromOffset(150, 44), Ui.ink))
+	local pill = Ui.center(Ui.box(parent, "Frame", pos, UDim2.fromOffset(164, 46), Ui.ink))
 	pill.UICorner.CornerRadius = UDim.new(0.5, 0)
 	local badge =
-		Ui.center(Ui.box(pill, "TextLabel", UDim2.new(0, 4, 0.5, 0), UDim2.fromOffset(52, 52), color, icon))
+		Ui.center(Ui.box(pill, "TextLabel", UDim2.new(0, 6, 0.5, 0), UDim2.fromOffset(56, 56), color, icon))
 	badge.UICorner.CornerRadius = UDim.new(0.5, 0)
-	badge.UITextSizeConstraint.MaxTextSize = 30
+	badge.UITextSizeConstraint.MaxTextSize = 32
 	badge.ZIndex = 2
-	local value = Ui.box(pill, "TextLabel", UDim2.fromOffset(32, 0), UDim2.new(1, -38, 1, 0), Ui.ink, "…")
-	value.BackgroundTransparency = 1
-	value.TextColor3 = color
-	value.UITextSizeConstraint.MaxTextSize = 30
-	return value
+	return Ui.text(pill, UDim2.fromOffset(34, 0), UDim2.new(1, -40, 1, 0), "…", color, 30)
 end
 
--- Fenêtre centrée (panneaux, boutique) : titre doré + bouton rouge pour fermer.
-function Ui.window(parent, pos, size, caption)
+-- Fenêtre centrée (panneaux, boutique) : onglet de titre à cheval sur le bord haut, de la couleur du bouton
+-- qui l'ouvre, et gros bouton rouge pour fermer dans le coin.
+function Ui.window(parent, pos, size, caption, color)
+	color = color or Ui.blue
 	local frame = Ui.center(Ui.box(parent, "Frame", pos, size, Ui.ink))
 	frame.Visible = false
 	frame.UICorner.CornerRadius = UDim.new(0, 18)
 	frame.UIStroke.Thickness = 4
-	local title =
-		Ui.box(frame, "TextLabel", UDim2.fromOffset(10, 6), UDim2.new(1, -66, 0, 42), Ui.slate, caption)
-	title.TextColor3 = Ui.gold
-	title.UITextSizeConstraint.MaxTextSize = 28
-	local close = Ui.box(frame, "TextButton", UDim2.new(1, -50, 0, 6), UDim2.fromOffset(42, 42), Ui.red, "X")
+	local title = Ui.center(
+		Ui.box(frame, "TextLabel", UDim2.new(0.5, 0, 0, 2), UDim2.new(0.72, 0, 0, 46), color, caption)
+	)
+	title.UICorner.CornerRadius = UDim.new(0.5, 0)
+	title.UITextSizeConstraint.MaxTextSize = 30
+	title.ZIndex = 3
+	local close =
+		Ui.center(Ui.box(frame, "TextButton", UDim2.new(1, -8, 0, 8), UDim2.fromOffset(50, 50), Ui.red, "X"))
 	close.UICorner.CornerRadius = UDim.new(0.5, 0)
-	close.UITextSizeConstraint.MaxTextSize = 28
+	close.UITextSizeConstraint.MaxTextSize = 30
+	close.ZIndex = 3
 	-- Apparition en rebond à chaque ouverture.
 	local pop = Instance.new("UIScale")
 	pop.Parent = frame
@@ -346,26 +399,44 @@ function Ui.window(parent, pos, size, caption)
 	return frame, title, close
 end
 
+-- Gros bouton rond de la colonne de gauche : icône dedans, nom en dessous.
 function Ui.menuButton(column, order, color, icon, caption)
-	local button = Ui.box(column, "TextButton", UDim2.new(), UDim2.fromOffset(60, 60), color, icon)
+	local button = Ui.box(column, "TextButton", UDim2.new(), UDim2.fromOffset(64, 64), color, icon)
 	button.LayoutOrder = order
 	button.UICorner.CornerRadius = UDim.new(0.5, 0)
-	button.UITextSizeConstraint.MaxTextSize = 34
-	button.UIPadding.PaddingTop = UDim.new(0, 8)
-	button.UIPadding.PaddingBottom = UDim.new(0, 16)
-	local label = Instance.new("TextLabel")
+	button.UIStroke.Thickness = 4
+	button.UITextSizeConstraint.MaxTextSize = 36
+	button.UIPadding.PaddingTop = UDim.new(0, 6)
+	button.UIPadding.PaddingBottom = UDim.new(0, 18)
+	local label =
+		Ui.center(Ui.text(button, UDim2.new(0.5, 0, 1, -2), UDim2.fromOffset(96, 26), caption, white, 22))
 	label.Name = "Caption"
-	label.AnchorPoint = Vector2.new(0.5, 0.5)
-	label.Position = UDim2.new(0.5, 0, 1, -4)
-	label.Size = UDim2.fromOffset(84, 22)
-	label.BackgroundTransparency = 1
-	label.Font = Ui.font
-	label.TextScaled = true
-	label.Text = caption
-	label.TextColor3 = white
-	label.TextStrokeTransparency = 0
-	label.Parent = button
+	label.ZIndex = 2
 	return button
+end
+
+-- Pastille rouge « ! » qui sautille sur un bouton quand quelque chose l'attend (cadeau, achat possible…).
+function Ui.alert(button, on)
+	local dot = button:FindFirstChild("Alert")
+	if not dot then
+		dot = Ui.center(
+			Ui.box(button, "TextLabel", UDim2.new(1, -6, 0, 6), UDim2.fromOffset(26, 26), Ui.red, "!")
+		)
+		dot.Name = "Alert"
+		dot.UICorner.CornerRadius = UDim.new(0.5, 0)
+		dot.UIPadding.PaddingLeft = UDim.new()
+		dot.UIPadding.PaddingRight = UDim.new()
+		dot.ZIndex = 5
+		dot.Visible = false
+		local hop = Instance.new("UIScale")
+		hop.Parent = dot
+		TweenService:Create(
+			hop,
+			TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+			{ Scale = 1.25 }
+		):Play()
+	end
+	dot.Visible = on
 end
 
 return Ui
