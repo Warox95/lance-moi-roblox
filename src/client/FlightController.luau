@@ -44,6 +44,8 @@ function Controller.start(remotes, hud)
 				local label = Instance.new("TextLabel")
 				label.Size = UDim2.fromScale(1, 1)
 				label.BackgroundTransparency = 1
+				label.Font = Enum.Font.FredokaOne
+				label.TextScaled = true
 				label.TextColor3 = item.color
 				label.TextStrokeTransparency = 0.25
 				label.Text = item.name
@@ -258,7 +260,7 @@ function Controller.start(remotes, hud)
 			if hud.pickup.Visible then
 				collected = true
 				hud.pickup.Visible = false
-				fx.sound("capsule")
+				fx.chime("pickup", 1, { 1, 1.26, 1.5 })
 			end
 		end
 		local pickupConnection = hud.pickup.Activated:Connect(take)
@@ -279,6 +281,7 @@ function Controller.start(remotes, hud)
 			end
 			if nextState.hits > state.hits then
 				hud.toast("Impact • combo perdu", Color3.fromRGB(255, 80, 95))
+				fx.sound("hit")
 				fx.shake(0.6, 0.25)
 			end
 			state = nextState
@@ -295,6 +298,8 @@ function Controller.start(remotes, hud)
 		camera.CameraType = Enum.CameraType.Scriptable
 		local oldFov = camera.FieldOfView
 		fx.sound("whoosh")
+		local wind = fx.sound("wind")
+		local windVolume = wind and wind.Volume or 0
 		hud.flight(true)
 		hud.toast("Puissance " .. math.floor(plan.apogee * 10) .. " → " .. Layers[level].name)
 		if plan.first then
@@ -312,6 +317,7 @@ function Controller.start(remotes, hud)
 			RunService:UnbindFromRenderStep("LanceMoiVol")
 			pickupConnection:Disconnect()
 			hud.pickup.Visible = false
+			fx.fade(wind, 0.3)
 			folder:Destroy()
 			if root.Parent and human.Health > 0 then
 				root.CFrame = CFrame.new(origin) * rotation
@@ -356,6 +362,13 @@ function Controller.start(remotes, hud)
 				return
 			end
 			local y = Flight.altitudeAt(plan, t)
+			if wind then
+				-- Vent : monte en 1 s au décollage, souffle plus fort dans les virages, s'éteint à l'atterrissage.
+				local rush = math.clamp(math.min(t, (plan.landAt - t) * 2), 0, 1)
+				local turn = math.min(1, (math.abs(speed) + math.abs(sideSpeed)) / Flight.climb)
+				wind.Volume = windVolume * rush * (0.75 + 0.25 * turn)
+				wind.PlaybackSpeed = 0.8 + 0.25 * rush + 0.2 * turn
+			end
 			local function key(a, b, c)
 				return (
 					input:IsKeyDown(Enum.KeyCode[a])
@@ -396,6 +409,7 @@ function Controller.start(remotes, hud)
 				-- Atterrissage : écrasement puis rebond amorti, poussière et courte secousse.
 				if not landed then
 					landed = true
+					fx.sound("landing")
 					fx.burst(center - Vector3.yAxis * 2, false)
 				end
 				local impact = math.max(0, 1 - elapsed / 0.6)

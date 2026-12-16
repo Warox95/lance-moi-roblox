@@ -1,4 +1,5 @@
--- Style unique de l'interface : police FredokaOne, contours épais, coins arrondis, rebond, popups « +X ».
+-- Style unique de l'interface : police FredokaOne, textes à gros contour noir, boutons ronds « bombés »,
+-- coins arrondis, rebond au survol et au clic, popups « +X », pastilles « ! ».
 local TweenService = game:GetService("TweenService")
 local fx = require(script.Parent.Effects)
 local Ui = {}
@@ -16,6 +17,40 @@ function Ui.tween(obj, time, goal, style)
 		:Play()
 end
 
+-- Un seul UIScale par élément : Roblox n'en applique qu'un, deux se gêneraient (rebond + pop).
+local function scaler(gui)
+	local size = gui:FindFirstChildOfClass("UIScale")
+	if not size then
+		size = Instance.new("UIScale")
+		size.Parent = gui
+	end
+	return size
+end
+
+-- Vraiment à l'écran : l'élément et tous ses parents visibles, et rattaché à un écran.
+function Ui.shown(gui)
+	while gui and gui:IsA("GuiObject") do
+		if not gui.Visible then
+			return false
+		end
+		gui = gui.Parent
+	end
+	return gui ~= nil
+end
+
+-- Contour noir épais autour du texte (code des simulateurs), qui s'efface avec le texte.
+local function outline(label, thickness)
+	label.TextStrokeTransparency = 1
+	local stroke = Instance.new("UIStroke")
+	stroke.Name = "Contour"
+	stroke.Thickness = thickness or 2
+	stroke.Color = black
+	stroke.Parent = label
+	label:GetPropertyChangedSignal("TextTransparency"):Connect(function()
+		stroke.Transparency = label.TextTransparency
+	end)
+end
+
 -- Rebond au survol et au clic (pas sur les éléments pleine largeur : fonds, lignes de liste).
 function Ui.bounce(button)
 	-- Son dès l'appui : retour en moins de 0,1 s, avant même le relâché.
@@ -25,8 +60,7 @@ function Ui.bounce(button)
 	if button.Size.X.Scale >= 1 then
 		return
 	end
-	local size = Instance.new("UIScale")
-	size.Parent = button
+	local size = scaler(button)
 	local function to(value)
 		Ui.tween(size, 0.18, { Scale = value }, Enum.EasingStyle.Back)
 	end
@@ -54,9 +88,10 @@ function Ui.box(parent, class, pos, size, color, caption)
 		gui.Text = caption
 		gui.Font = Ui.font
 		gui.TextColor3 = white
-		gui.TextStrokeColor3 = black
-		gui.TextStrokeTransparency = 0.35
 		gui.TextScaled = true
+		-- Texte long : sur deux lignes plutôt qu'en tout petit (téléphone).
+		gui.TextWrapped = true
+		outline(gui)
 		local limit = Instance.new("UITextSizeConstraint")
 		limit.MaxTextSize = 22
 		limit.Parent = gui
@@ -81,6 +116,16 @@ function Ui.box(parent, class, pos, size, color, caption)
 	end)
 	if gui:IsA("GuiButton") then
 		gui.AutoButtonColor = false
+		-- Bouton « bombé » : bas assombri (le dégradé teinte aussi le texte, donc seulement sous le milieu) ;
+		-- on distingue d'un coup d'œil ce qui se touche.
+		local shine = Instance.new("UIGradient")
+		shine.Rotation = 90
+		shine.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, white),
+			ColorSequenceKeypoint.new(0.55, white),
+			ColorSequenceKeypoint.new(1, rgb(180, 180, 180)),
+		})
+		shine.Parent = gui
 		Ui.bounce(gui)
 	end
 	gui.Parent = parent
@@ -92,16 +137,20 @@ function Ui.center(gui)
 	return gui
 end
 
+-- Petit « pop » : l'élément gonfle (ou rapetisse) puis revient en rebond ; renvoie son UIScale.
+function Ui.pop(gui, size, time)
+	local pop = scaler(gui)
+	pop.Scale = size
+	Ui.tween(pop, time or 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
+	return pop
+end
+
 -- Message temporaire qui apparaît avec un petit rebond.
 function Ui.flash(gui, caption, color, duration)
 	gui.Text = caption
 	gui.TextColor3 = color or Ui.gold
 	gui.Visible = true
-	local pop = gui:FindFirstChild("Pop") or Instance.new("UIScale")
-	pop.Name = "Pop"
-	pop.Scale = 0.6
-	pop.Parent = gui
-	Ui.tween(pop, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
+	Ui.pop(gui, 0.6, 0.3)
 	local serial = (gui:GetAttribute("Serial") or 0) + 1
 	gui:SetAttribute("Serial", serial)
 	task.delay(duration, function()
@@ -114,28 +163,25 @@ end
 -- « +X » qui monte et s'efface au-dessus d'un élément de l'écran.
 function Ui.popup(anchor, caption, color)
 	local screen = anchor:FindFirstAncestorOfClass("ScreenGui")
-	if not screen or not anchor.Visible then
+	if not screen or not Ui.shown(anchor) then
 		return
 	end
 	local at, size = anchor.AbsolutePosition, anchor.AbsoluteSize
 	local label = Instance.new("TextLabel")
 	label.AnchorPoint = Vector2.new(0.5, 0.5)
 	label.BackgroundTransparency = 1
-	label.Size = UDim2.fromOffset(150, 34)
+	label.Size = UDim2.fromOffset(170, 40)
 	label.Position = UDim2.fromOffset(at.X + size.X * (0.3 + 0.4 * math.random()), at.Y + size.Y)
 	label.Font = Ui.font
 	label.TextScaled = true
 	label.Text = caption
 	label.TextColor3 = color or Ui.gold
-	label.TextStrokeTransparency = 0
 	label.ZIndex = 40
-	local pop = Instance.new("UIScale")
-	pop.Scale = 0.4
-	pop.Parent = label
+	outline(label, 2.5)
 	label.Parent = screen
-	Ui.tween(pop, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
+	Ui.pop(label, 0.4, 0.25)
 	Ui.tween(label, 0.9, { Position = label.Position - UDim2.fromOffset(0, 70) })
-	task.delay(0.5, Ui.tween, label, 0.4, { TextTransparency = 1, TextStrokeTransparency = 1 })
+	task.delay(0.5, Ui.tween, label, 0.4, { TextTransparency = 1 })
 	game:GetService("Debris"):AddItem(label, 1)
 end
 
@@ -199,19 +245,10 @@ function Ui.roll(label, value, suffix, instant)
 	rolling[label]:Play()
 end
 
--- Petit « pop » : l'élément gonfle puis revient en rebond.
-function Ui.pop(gui, size)
-	local pop = gui:FindFirstChild("Pop") or Instance.new("UIScale")
-	pop.Name = "Pop"
-	pop.Scale = size
-	pop.Parent = gui
-	Ui.tween(pop, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
-end
-
 -- Gains qui volent du centre de l'écran vers le compteur, qui pop à chaque arrivée.
 function Ui.fly(target, icon, count)
 	local screen = target:FindFirstAncestorOfClass("ScreenGui")
-	if not screen or not target.Parent.Visible then
+	if not screen or not Ui.shown(target) then
 		return
 	end
 	local goal = target.AbsolutePosition + target.AbsoluteSize / 2
@@ -283,10 +320,10 @@ function Ui.column(screen)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.VerticalAlignment = Enum.VerticalAlignment.Center
 	layout.Parent = column
-	local fit = Instance.new("UIScale")
-	fit.Parent = column
+	local fit = scaler(column)
+	-- Téléphone (~300 px de haut) : la colonne occupe presque toute la hauteur, légendes encore lisibles.
 	local function resize()
-		fit.Scale = math.clamp((screen.AbsoluteSize.Y - 110) / 360, 0.6, 1)
+		fit.Scale = math.clamp((screen.AbsoluteSize.Y - 50) / 370, 0.6, 1)
 	end
 	screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 	resize()
@@ -317,6 +354,7 @@ function Ui.counter(parent, pos, icon, color)
 	local value = Ui.box(pill, "TextLabel", UDim2.fromOffset(32, 0), UDim2.new(1, -38, 1, 0), Ui.ink, "…")
 	value.BackgroundTransparency = 1
 	value.TextColor3 = color
+	value.TextWrapped = false
 	value.UITextSizeConstraint.MaxTextSize = 30
 	return value
 end
@@ -335,12 +373,9 @@ function Ui.window(parent, pos, size, caption)
 	close.UICorner.CornerRadius = UDim.new(0.5, 0)
 	close.UITextSizeConstraint.MaxTextSize = 28
 	-- Apparition en rebond à chaque ouverture.
-	local pop = Instance.new("UIScale")
-	pop.Parent = frame
 	frame:GetPropertyChangedSignal("Visible"):Connect(function()
 		if frame.Visible then
-			pop.Scale = 0.7
-			Ui.tween(pop, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
+			Ui.pop(frame, 0.7, 0.3)
 		end
 	end)
 	return frame, title, close
@@ -357,15 +392,37 @@ function Ui.menuButton(column, order, color, icon, caption)
 	label.Name = "Caption"
 	label.AnchorPoint = Vector2.new(0.5, 0.5)
 	label.Position = UDim2.new(0.5, 0, 1, -4)
-	label.Size = UDim2.fromOffset(84, 22)
+	label.Size = UDim2.fromOffset(90, 24)
 	label.BackgroundTransparency = 1
 	label.Font = Ui.font
 	label.TextScaled = true
 	label.Text = caption
 	label.TextColor3 = white
-	label.TextStrokeTransparency = 0
+	outline(label, 2)
 	label.Parent = button
 	return button
+end
+
+-- Pastille rouge « ! » qui pulse sur un bouton rond : un cadeau, un palier ou un achat attend le joueur.
+function Ui.alert(button, on)
+	local dot = button:FindFirstChild("Alerte")
+	if not dot and on then
+		dot = Ui.center(
+			Ui.box(button, "TextLabel", UDim2.new(1, -6, 0, 6), UDim2.fromOffset(26, 26), Ui.red, "!")
+		)
+		dot.Name = "Alerte"
+		dot.UICorner.CornerRadius = UDim.new(0.5, 0)
+		dot.UIStroke.Color = white
+		dot.UIPadding:Destroy()
+		TweenService:Create(
+			scaler(dot),
+			TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+			{ Scale = 1.25 }
+		):Play()
+	end
+	if dot then
+		dot.Visible = on
+	end
 end
 
 return Ui

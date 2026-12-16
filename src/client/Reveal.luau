@@ -77,7 +77,8 @@ return function(screen, events)
 			flash(invite, "👋 Inviter des amis", white, 14)
 		end
 		if kind == "Vol" then
-			fx.sound("capsule")
+			-- L'éclat de la capsule a déjà sonné sur l'île : ici la fanfare de la rareté.
+			fx.sound("reveal", rarity.index)
 			if rarity.index >= 5 then
 				fx.slowmo(rarity.color)
 			end
@@ -102,16 +103,9 @@ return function(screen, events)
 			local obj = center(box(cover, "TextLabel", scale(0.5, y), scale(w, h), ink, text))
 			obj.BackgroundTransparency = 1
 			obj.TextColor3 = color
-			obj.TextWrapped = true
 			return obj
 		end
-		local function pop(gui, size, time)
-			local s = Instance.new("UIScale")
-			s.Scale = size
-			s.Parent = gui
-			fx.tween(s, time or 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
-			return s
-		end
+		local pop = Ui.pop
 		label(
 			0.1,
 			0.85,
@@ -166,8 +160,8 @@ return function(screen, events)
 		end
 		-- 2. Éclat : flash de la couleur, rayons qui tournent, étincelles (plus nombreuses si rare).
 		egg:Destroy()
-		fx.sound("capsule")
-		fx.sound("reveal", rarity.index, 0.9 + rarity.index * 0.05)
+		fx.sound("capsule", rarity.index)
+		fx.sound("reveal", rarity.index)
 		cover.BackgroundColor3 = white
 		fx.tween(cover, 0.5, { BackgroundColor3 = rarity.color:Lerp(ink, 0.75) })
 		fx.tween(
@@ -211,11 +205,11 @@ return function(screen, events)
 		pop(tag, 0.3)
 		local name = label(0.42, 0.9, 0.14, item.name, white)
 		name.UITextSizeConstraint.MaxTextSize = 64
-		name.TextStrokeTransparency = 0
+		name.Contour.Thickness = 3
 		pop(name, 0.2, 0.4)
 		local gain = label(0.56, 0.8, 0.09, string.format("+%.1f $/s", best.rate), Ui.gold)
 		gain.UITextSizeConstraint.MaxTextSize = 48
-		gain.TextStrokeTransparency = 0
+		gain.Contour.Thickness = 3
 		pop(gain, 0.3, 0.45)
 		if best.luck then
 			local lucky = center(

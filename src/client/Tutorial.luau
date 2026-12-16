@@ -11,16 +11,6 @@ local fx = require(script.Parent.Effects)
 -- Promesse du tutoriel : même un lancer raté au niveau 1, sans Force, atteint les Nuages (et chaque vol rapporte une créature).
 assert(Flight.apogee(1, 0, 0) >= Layers[2].startY, "Premier lancer sous les Nuages")
 
-local function shown(gui)
-	while gui and gui:IsA("GuiObject") do
-		if not gui.Visible then
-			return false
-		end
-		gui = gui.Parent
-	end
-	return gui ~= nil
-end
-
 local function bought(p)
 	return p.power > 1 or p.magnet > 0 or p.luck > 0 or p.slots > 4 or p.gear > 1
 end
@@ -156,8 +146,6 @@ return function(screen, targets, status, dimmed, remotes)
 	banner.UITextSizeConstraint.MaxTextSize = 36
 	banner.ZIndex = 7
 	banner.Visible = false
-	local pop = Instance.new("UIScale")
-	pop.Parent = banner
 	-- Créature trouvée : un seul tap pour la poser sur le premier socle libre.
 	local place = Ui.center(
 		Ui.box(
@@ -169,13 +157,10 @@ return function(screen, targets, status, dimmed, remotes)
 			"🐾 Pose-la !"
 		)
 	)
-	place.TextColor3 = Ui.ink
 	place.UITextSizeConstraint.MaxTextSize = 36
 	place.UICorner.CornerRadius = UDim.new(0.5, 0)
 	place.ZIndex = 7
 	place.Visible = false
-	local pulse = Instance.new("UIScale")
-	pulse.Parent = place
 	local done = Ui.center(
 		Ui.box(screen, "TextLabel", UDim2.new(0.5, 0, 0, 146), UDim2.fromOffset(360, 56), Ui.green, "")
 	)
@@ -240,8 +225,7 @@ return function(screen, targets, status, dimmed, remotes)
 		end
 		if name ~= current then
 			-- Nouvel objectif : rebond pour attirer l'œil.
-			pop.Scale = 0.6
-			Ui.tween(pop, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
+			Ui.pop(banner, 0.6)
 			place.Interactable = true
 		end
 		profile, current = p, name
@@ -256,7 +240,6 @@ return function(screen, targets, status, dimmed, remotes)
 		local id = profile and next(profile.inv)
 		if id and place.Interactable then
 			place.Interactable = false
-			fx.sound("click")
 			remotes.Place:FireServer(id)
 			-- Si le serveur refuse, le bouton redevient utilisable.
 			task.delay(2, function()
@@ -309,7 +292,9 @@ return function(screen, targets, status, dimmed, remotes)
 		banner.Visible = not busy
 		banner.Text = objective(current, profile, far, charge)
 		place.Visible = current == "collection" and not busy
-		pulse.Scale = 1 + 0.06 * math.sin(os.clock() * 8)
+		-- Le bouton respire (taille, pas d'UIScale : celui du rebond au survol est déjà pris).
+		local beat = 1 + 0.06 * math.sin(os.clock() * 8)
+		place.Size = UDim2.fromOffset(250 * beat, 66 * beat)
 		local target = if current == "collection" then place else targets[current]
 		if type(target) == "function" then
 			target = target()
@@ -328,7 +313,7 @@ return function(screen, targets, status, dimmed, remotes)
 			pad.WorldPosition = home
 			beam.Transparency = NumberSequence.new(0.35 + 0.25 * math.sin(os.clock() * 6))
 		end
-		finger.Visible = target ~= nil and not busy and not far and shown(target)
+		finger.Visible = target ~= nil and not busy and not far and Ui.shown(target)
 		if not finger.Visible then
 			return
 		end
