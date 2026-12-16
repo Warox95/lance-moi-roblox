@@ -1,5 +1,15 @@
 # STYLE.md — Kick a Ball As Far As You Can
 
+
+## 0. Références principales (TikToks de l'utilisateur) — priorité n°1
+Liens : https://vm.tiktok.com/ZGd47p7UC/ · https://vm.tiktok.com/ZGd4742Hp/ · https://vm.tiktok.com/ZGd47QgFd/ · https://vm.tiktok.com/ZGd47EF7U/ (analyse : docs/LECONS.md l. 54-55, section Discord 14-15/12, [UI]).
+On en prend :
+- **Une image de référence de l'UI**, découpée en boutons, icônes et cadres réutilisés dans TOUTES les fenêtres (HUD, cartes, boutique, Collection). Aucun style d'UI inventé fenêtre par fenêtre.
+- **Boutons style simulateur** : couleurs vives, icône + texte, contour épais.
+- **4 animations** (TweenService/UIGradient, faites maison) : douceur au survol/clic, icône qui penche, icônes qui rebondissent, reflet qui passe sur le texte.
+- **Modèles et décors** du même esprit : volumes simples et lisibles, couleurs franches, contour/relief marqué, rien de terne.
+Le reste de ce fichier s'applique tel quel.
+
 ## 1. Direction : « Le stade des champions improbables »
 
 **Un stade-jouet en plein soleil : un ballon traverse des buts géants, puis des footballeurs absurdes deviennent les trophées vivants de ton équipe qui rapporte.** Style Roblox natif, volumes simples, couleurs franches ; signature graphique : **socles en forme de crampon et plaques de collection façon autocollants sportifs**.
