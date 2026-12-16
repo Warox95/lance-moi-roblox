@@ -23,7 +23,7 @@ close.Activated:Connect(function()
 end)
 for i, pass in Passes do
 	local y = 60 + (i - 1) * 96
-	local label = Ui.box(
+	Ui.box(
 		panel,
 		"TextLabel",
 		UDim2.fromOffset(10, y),
@@ -31,7 +31,6 @@ for i, pass in Passes do
 		Ui.slate,
 		pass.name .. "\n" .. pass.desc
 	)
-	label.TextWrapped = true
 	local action = Ui.box(
 		panel,
 		"TextButton",

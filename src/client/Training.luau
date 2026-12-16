@@ -15,10 +15,9 @@ return function(screen, controls, events, api)
 		scale(0.5, 0.55),
 		scale(0.5, 0.45),
 		gold,
-		touch and "MAINTIENS" or "MAINTIENS [E]"
+		touch and "💪 MAINTIENS" or "💪 MAINTIENS [E]"
 	)
 	tap.Name = "Entrainer"
-	tap.TextColor3 = ink
 	local meter = box(controls, "TextLabel", UDim2.fromOffset(0, -35), UDim2.new(1, 0, 0, 30), ink, "")
 	local fill = box(meter, "Frame", scale(0, 0.82), scale(0, 0.18), gold)
 	local rank, power, target, shown, pad
@@ -31,7 +30,7 @@ return function(screen, controls, events, api)
 		end
 		if rank and rank < n then
 			api.banner(ranks[n] .. " !")
-			fx.sound("layer")
+			fx.chime("palier", 1)
 		end
 		rank = n
 		fill.Size = scale(
@@ -116,6 +115,7 @@ return function(screen, controls, events, api)
 			end
 		end
 		Ui.popup(tap, "+" .. gain .. " 💪", gold)
+		fx.sound("train")
 	end)
 	return function(p, origin)
 		power = p.power

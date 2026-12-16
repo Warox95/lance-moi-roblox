@@ -48,7 +48,8 @@ end
 
 local function crossing(gui, i, color)
 	fx.sound("whoosh")
-	fx.sound("layer")
+	-- Palier franchi : arpège qui monte d'un cran à chaque couche.
+	fx.chime("palier", 0.8 + 0.1 * i)
 	local flash = Instance.new("Frame")
 	flash.Name = "Passage"
 	flash.BorderSizePixel = 0
@@ -214,12 +215,13 @@ return function()
 				burst:Emit(145)
 			end
 			last = i
-			if ambient then
-				ambient:Destroy()
-			end
+			-- Ambiance de la couche : fondu enchaîné avec la précédente.
+			fx.fade(ambient, 0.8)
 			ambient = fx.sound("ambient", i)
 			if ambient then
-				ambient.Looped = true
+				local volume = ambient.Volume
+				ambient.Volume = 0
+				fx.tween(ambient, 0.8, { Volume = volume })
 			end
 			sky.StarCount = i >= 3 and 5000 or 0
 			Lighting.ClockTime = w[1]

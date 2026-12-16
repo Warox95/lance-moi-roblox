@@ -24,7 +24,7 @@ local box, center, flash = Ui.box, Ui.center, Ui.flash
 function Hud.start(remotes)
 	fx.start(remotes)
 	local api = {}
-	local charging
+	local charging, inGold
 	local player = Players.LocalPlayer
 	local input = game:GetService("UserInputService")
 	local keyF = if input.TouchEnabled and not input.KeyboardEnabled then "" else "  [F]"
@@ -133,6 +133,7 @@ function Hud.start(remotes)
 			elseif presence then string.format("🎁 %d:%02d", left // 60, left % 60)
 			else "Objectifs"
 		rewards.BackgroundColor3 = if ready then Ui.pink else blue
+		Ui.alert(rewards, ready)
 		if ready and not giftReady then
 			Ui.popup(rewards, "🎁", Ui.pink)
 		end
@@ -145,7 +146,7 @@ function Hud.start(remotes)
 		end
 	end)
 	-- Échelle des couches, visible seulement en vol (à gauche, la colonne de boutons est alors cachée).
-	local rail = box(screen, "Frame", offset(14, 150), UDim2.new(0, 12, 0.6, -140), ink)
+	local rail = box(screen, "Frame", offset(14, 150), UDim2.new(0, 12, 1, -200), ink)
 	rail.Visible = false
 	local function fraction(y)
 		local i = require(Shared.Course).layer(y)
@@ -155,6 +156,7 @@ function Hud.start(remotes)
 	end
 	local marker = center(box(rail, "Frame", scale(0.5, 1), offset(22, 12), gold))
 	marker.ZIndex = 2
+	local ticks = {}
 	for i, layer in ipairs(Layers) do
 		box(rail, "Frame", scale(0, 1 - i / #Layers), scale(1, 1 / #Layers), layer.accent)
 		local tick = center(
@@ -162,15 +164,23 @@ function Hud.start(remotes)
 				rail,
 				"TextLabel",
 				UDim2.new(0, 66, 1 - (i - 0.5) / #Layers, 0),
-				UDim2.new(0, 98, 0.12, 0),
+				UDim2.new(0, 98, 1 / #Layers, -4),
 				ink,
 				layer.name
 			)
 		)
 		tick.BackgroundTransparency = 0.16
 		tick.TextColor3 = layer.accent
-		tick.TextWrapped = true
+		table.insert(ticks, tick)
 	end
+	-- Téléphone : noms trop petits pour être lus, on garde les couleurs et le repère (la barre du haut nomme la zone).
+	local function fitTicks()
+		for _, tick in ticks do
+			tick.Visible = rail.AbsoluteSize.Y / #Layers >= 24
+		end
+	end
+	rail:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitTicks)
+	fitTicks()
 	-- En vol : compteur ⚡ en haut à gauche (couleur de la planète), nom de planète + barre sous la chance.
 	local bigScale = Instance.new("UIScale")
 	bigScale.Parent = altitude.Parent
@@ -234,9 +244,8 @@ function Hud.start(remotes)
 	local glow = zone.UIStroke
 	glow.Color = gold
 	local needle = center(box(gauge, "Frame", scale(0, 0.5), offset(6, 21), Color3.new(1, 1, 1)))
-	local launch =
-		box(controls, "TextButton", scale(0, 0.55), scale(0.48, 0.45), mint, text.btn_launch[1] .. keyF)
-	launch.TextColor3 = ink
+	local launchCaption = "🚀 " .. text.btn_launch[1] .. keyF
+	local launch = box(controls, "TextButton", scale(0, 0.55), scale(0.48, 0.45), mint, launchCaption)
 	local training = require(script.Parent:WaitForChild("Training"))(screen, controls, remotes, api)
 	local guide
 	local panel, title, close = Ui.window(screen, scale(0.5, 0.52), scale(0.94, 0.88), "")
@@ -271,11 +280,7 @@ function Hud.start(remotes)
 		fx.tween(wash, 0.32, { BackgroundTransparency = 1 })
 		game:GetService("Debris"):AddItem(wash, 0.35)
 		flash(banner, text.txt_perfect[1], gold, 1.35)
-		local pulse = Instance.new("UIScale")
-		pulse.Scale = 0.45
-		pulse.Parent = banner
-		fx.tween(pulse, 0.42, { Scale = 1 }, Enum.EasingStyle.Back)
-		game:GetService("Debris"):AddItem(pulse, 0.5)
+		Ui.pop(banner, 0.45, 0.42)
 	end
 	function api.banner(message)
 		flash(banner, message, mint, 1.35)
@@ -585,13 +590,19 @@ function Hud.start(remotes)
 	combo.UITextSizeConstraint.MaxTextSize = 34
 	local buffs = box(screen, "TextLabel", UDim2.new(1, -16, 0.4, 36), offset(150, 44), slate, "")
 	buffs.AnchorPoint = Vector2.new(1, 0)
-	buffs.TextWrapped = true
-	local recap = center(box(screen, "TextLabel", scale(0.5, 0.5), scale(0.74, 0.42), ink, ""))
+	-- Bilan du vol : un gros titre et trois lignes à icônes, compris d'un coup d'œil.
+	local recap = center(box(screen, "Frame", scale(0.5, 0.5), offset(400, 200), ink))
 	recap.Name = "BilanVol"
-	recap.TextWrapped = true
 	recap.ZIndex = 35
-	recap.TextColor3 = gold
 	recap.Visible = false
+	recap.UICorner.CornerRadius = UDim.new(0, 18)
+	recap.UIStroke.Thickness = 4
+	local recapTitle = box(recap, "TextLabel", offset(10, 8), UDim2.new(1, -20, 0, 52), slate, "")
+	recapTitle.TextColor3 = gold
+	recapTitle.UITextSizeConstraint.MaxTextSize = 40
+	local recapBody = box(recap, "TextLabel", offset(10, 66), UDim2.new(1, -20, 1, -74), ink, "")
+	recapBody.BackgroundTransparency = 1
+	recapBody.UITextSizeConstraint.MaxTextSize = 30
 	combo.Visible = false
 	buffs.Visible = false
 	local coins, lastCombo = 0, 1
@@ -622,25 +633,22 @@ function Hud.start(remotes)
 			or ("+" .. Ui.short(run.paid * cashMult()) .. " $")
 	end
 	function api.recap(s)
-		recap.Text = string.format(
-			"%s   •   Puissance %d  →  %s    |    Record %d\n%d pièces   +%d $   •   Combo max ×%d\n%d trouvailles   •   %d bonus   •   %d 🍀\n%s",
-			s.newRecord and "NOUVEAU RECORD" or "ATTERRISSAGE",
-			s.height * 10,
-			s.place,
-			s.record * 10,
-			s.coins,
-			s.paid * cashMult(),
+		recapTitle.Text = if s.newRecord then "🏆 NOUVEAU RECORD !" else "🛬 " .. s.place
+		recapBody.Text = string.format(
+			"⚡ %s  •  %s\n💰 +%s $  •  🔥 Combo ×%d\n🐾 %d trouvailles  •  🍀 %d trèfles",
+			Ui.short(s.height * 10),
+			if s.newRecord then s.place else "Record " .. Ui.short(s.record * 10),
+			Ui.short(s.paid * cashMult()),
 			s.best,
 			s.drops,
-			#s.bonuses,
-			s.clovers,
-			table.concat(s.bonuses, "  •  ")
+			s.clovers
 		)
 		recap.Visible = true
+		Ui.pop(recap, 0.6, 0.3)
 		combo.Visible = false
 		buffs.Visible = false
 		if s.newRecord then
-			Ui.celebrate(recap, gold)
+			Ui.celebrate(recapTitle, gold)
 		end
 	end
 	-- Chance affichée = bonus de rareté (niveau de chance) × boost trèfle (x2 dès le premier trèfle du vol).
@@ -658,7 +666,8 @@ function Hud.start(remotes)
 			luckScale.Scale = size
 			return
 		end
-		fx.sound("coin", nil, 1.5)
+		-- Deux notes (quinte), un cran plus haut à chaque trèfle du vol.
+		fx.chime("clover", math.min(1 + 0.08 * (count - 1), 1.6), { 1, 1.5 })
 		Ui.popup(luck, "+🍀", Ui.green)
 		luckScale.Scale = size + 0.35
 		Ui.tween(luckScale, 0.4, { Scale = size }, Enum.EasingStyle.Back)
@@ -670,6 +679,10 @@ function Hud.start(remotes)
 		end
 		coins, lastCombo = 0, 1
 		held = nil
+		-- Vol lancé pendant l'appui : le relâché sera ignoré, on coupe le souffle de charge ici.
+		fx.fade(charging, 0.12)
+		charging = nil
+		launch.Text = launchCaption
 		menu = nil
 		panel.Visible = false
 		flying = active
@@ -745,7 +758,6 @@ function Hud.start(remotes)
 	end, { column, controls }, remotes)
 	local home
 	local pickup = center(box(screen, "TextButton", scale(0.5, 0.76), offset(232, 46), gold, "Ramasser"))
-	pickup.TextColor3 = ink
 	pickup.Visible = false
 	api.pickup = pickup
 	function api.training(force, reps)
@@ -830,10 +842,17 @@ function Hud.start(remotes)
 			take.Activated:Connect(collect)
 			shut.Activated:Connect(collect)
 		end
+		local rate = 0
+		for _, id in profile.placed do
+			rate += Economy.rate(id, profile)
+		end
 		local gained = state and math.floor(profile.cash) - math.floor(state.cash) or 0
 		if gained > 0 then
 			Ui.popup(cash, "+" .. Ui.short(gained) .. " $", gold)
-			Ui.fly(cash, "💰", math.clamp(#tostring(gained), 2, 7))
+			-- Revenu des socles (chaque seconde) : « +X » seulement ; les vrais gains volent au compteur en tintant.
+			if gained > 4 * rate + 1 then
+				Ui.fly(cash, "💰", math.clamp(#tostring(gained), 2, 7))
+			end
 		end
 		for kind, badge in badges do
 			local before = state and state.boosts and state.boosts[kind] or 0
@@ -857,10 +876,13 @@ function Hud.start(remotes)
 		end
 		book.Caption.Text = if tier then "Cadeau !" else "Carnet"
 		book.BackgroundColor3 = if tier then Ui.pink else Ui.purple
-		local rate = 0
-		for _, id in state.placed do
-			rate += Economy.rate(id, state)
+		Ui.alert(book, tier)
+		-- « ! » sur Améliorer dès qu'un achat est à portée (boucle : gagner → améliorer → relancer).
+		local affordable = Gear[state.gear + 1] ~= nil and state.cash >= Gear[state.gear + 1].cost
+		for kind, data in Upgrades do
+			affordable = affordable or (state[kind] < data.max and state.cash >= data.cost(state[kind]))
 		end
+		Ui.alert(upgrades, affordable)
 		Ui.roll(cash, state.cash, " $")
 		income.Text = string.format("+%.1f $/s", rate)
 		api.training(state.force, state.reps)
@@ -913,10 +935,9 @@ function Hud.start(remotes)
 			return
 		end
 		held = nil
-		if charging then
-			charging:Stop()
-		end
-		launch.Text = text.btn_launch[1] .. keyF
+		fx.fade(charging, 0.12)
+		charging = nil
+		launch.Text = launchCaption
 		remotes.Release:FireServer()
 	end)
 	context.Parent = screen
@@ -934,6 +955,14 @@ function Hud.start(remotes)
 			)
 			needle.Position = scale(1 - math.abs(elapsed % 1.6 / 0.8 - 1), 0.5)
 			launch.BackgroundColor3 = quality == 1 and gold or mint
+			-- Le souffle monte avec l'aiguille ; « ding » à chaque entrée dans l'or (repère sonore du bon moment).
+			if charging then
+				charging.PlaybackSpeed = 0.6 + 0.8 * needle.Position.X.Scale
+			end
+			if quality == 1 and not inGold then
+				fx.sound("gold")
+			end
+			inGold = quality == 1
 		elseif needle.Position.X.Scale ~= 0 then
 			glow.Thickness = 3
 			gauge.Size = scale(0.84, 0.13)

@@ -227,14 +227,13 @@ return function(parent, layer, origin, item)
 			pod:PivotTo(impact * cf(0, 1.9 + 34 * (1 - math.clamp(elapsed / 0.85, 0, 1) ^ 2), 0))
 			if age >= 0 then
 				hit = true
-				fx.sound("landing")
+				fx.sound("slam")
 				fx.impact(impact.Position, layer.accent)
 				fx.zoom(7, 0.25)
 			end
 		end
 		if elapsed >= 1.25 and not opened and item.color then
 			opened = true
-			fx.sound("capsule")
 			fx.capsule(impact.Position + v(0, 2, 0), item.rarity)
 			for _, piece in pod:GetChildren() do
 				fx.tween(piece, 0.32, {

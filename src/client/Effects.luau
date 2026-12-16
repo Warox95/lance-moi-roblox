@@ -9,27 +9,48 @@ local vfx = require(config.Vfx)
 local me = game.Players.LocalPlayer
 local white = Color3.new(1, 1, 1)
 local fx = {}
-function fx.sound(key, index, speed)
+local random = Random.new()
+-- Garde-fous de Config/Sounds : une ambiance par couche, une variante par rareté.
+local rarityCount = 0
+for _ in rarities do
+	rarityCount += 1
+end
+assert(#sounds.ambient == #layers, "Sounds : une ambiance par couche")
+assert(#sounds.capsule == rarityCount and #sounds.reveal == rarityCount, "Sounds : un son par rareté")
+-- Son à plat (dans SoundService : ne tourne pas avec la caméra). index = variante (rareté, couche) ;
+-- pitch impose la hauteur (combo, notes), sinon ±5 % au hasard pour ne jamais répéter le même son.
+function fx.sound(key, index, pitch)
 	local entry = if index then sounds[key][index] else sounds[key]
-	local id, volume = entry, 0.5
-	if type(entry) == "table" then
-		id, volume = entry[1], entry[2]
-	end
-	if not id or id == "" then
+	if not entry or entry[1] == "" then
 		return
 	end
 	local sound = Instance.new("Sound")
-	sound.SoundId = id
-	sound.Volume = volume
-	sound.PlaybackSpeed = speed or 1
-	-- Musique et ambiances bouclent ; le reste est coupé à 6 s (pistes de la bibliothèque parfois longues).
-	sound.Looped = key == "music" or key == "ambient"
+	sound.SoundId = entry[1]
+	sound.Volume = entry[2] or 0.5
+	sound.Looped = sounds.loops[key] == true
+	local jitter = if sound.Looped then 1 else random:NextNumber(0.95, 1.05)
+	sound.PlaybackSpeed = (entry[3] or 1) * (pitch or jitter)
 	sound.Parent = game:GetService("SoundService")
 	sound:Play()
 	if not sound.Looped then
-		debris:AddItem(sound, 6)
+		-- Pistes de la bibliothèque parfois longues : fondu à 4 s, puis suppression.
+		task.delay(4, fx.tween, sound, 0.5, { Volume = 0 })
+		debris:AddItem(sound, 4.6)
 	end
 	return sound
+end
+-- Petite mélodie avec un seul son rejoué plus haut à chaque note (arpège majeur par défaut).
+function fx.chime(key, pitch, notes)
+	for i, step in notes or { 1, 1.26, 1.5, 2 } do
+		task.delay((i - 1) * 0.07, fx.sound, key, nil, pitch * step)
+	end
+end
+-- Coupe une boucle en douceur (une coupure nette fait « clic »).
+function fx.fade(sound, time)
+	if sound then
+		fx.tween(sound, time, { Volume = 0 })
+		debris:AddItem(sound, time + 0.1)
+	end
 end
 function fx.tween(obj, time, goal, style)
 	TS:Create(obj, TweenInfo.new(time, style or Enum.EasingStyle.Quad, Enum.EasingDirection.Out), goal):Play()
@@ -222,6 +243,7 @@ end
 -- Éclat de capsule : plus la rareté est haute, plus c'est gros (faisceau dès Rare, onde dès Légendaire).
 function fx.capsule(pos, rarityName)
 	local r = rarities[rarityName] or rarities["Commun"]
+	fx.sound("capsule", r.index)
 	fx.flash(pos, r.color, 4 + r.index)
 	fx.sparks(pos, r.color, math.min(vfx.budget.capsule, 12 + 7 * r.index), r.index < 3)
 	if r.index >= 3 then

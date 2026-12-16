@@ -9,7 +9,7 @@ local Creatures = require(shared.Creatures)
 local TweenService = game:GetService("TweenService")
 local scale = UDim2.fromScale
 local Ui = require(script.Parent.Ui)
-local ink, blue, mint = Ui.ink, Ui.green, Ui.mint
+local ink, green, mint = Ui.ink, Ui.green, Ui.mint
 local page = 1 -- page du Carnet, gardée d'une ouverture à l'autre
 
 -- Créature en 3D dans une vignette ; pas encore trouvée = silhouette noire.
@@ -176,7 +176,7 @@ return function(menu, p, row, box, events)
 		"TextButton",
 		scale(0, 0),
 		scale(1, 1),
-		claimed and ink or blue,
+		claimed and ink or green,
 		"Jour "
 			.. day
 			.. "/7 • "
@@ -230,7 +230,7 @@ return function(menu, p, row, box, events)
 	local line = row()
 	local input = box(line, "TextBox", scale(0, 0), scale(0.64, 1), ink, "")
 	input.PlaceholderText = "Code de lancement"
-	local apply = box(line, "TextButton", scale(0.66, 0), scale(0.34, 1), blue, "Valider")
+	local apply = box(line, "TextButton", scale(0.66, 0), scale(0.34, 1), green, "Valider")
 	apply.Activated:Connect(function()
 		events.Reward:FireServer("code:" .. input.Text)
 		input.Text = ""
@@ -258,7 +258,7 @@ return function(menu, p, row, box, events)
 		"TextButton",
 		scale(0, 0),
 		scale(1, 1),
-		p.moon and blue or ink,
+		p.moon and green or ink,
 		p.moon and "Saut quantique • +25 %" or "Atteins la Lune pour sauter"
 	)
 	local confirm = false
