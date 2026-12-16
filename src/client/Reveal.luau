@@ -100,7 +100,8 @@ return function(screen, events)
 		-- Tout le moment dure moins de 3 s ; un clic le passe.
 		game:GetService("Debris"):AddItem(cover, 2.9)
 		local function label(y, w, h, text, color)
-			local obj = center(box(cover, "TextLabel", scale(0.5, y), scale(w, h), ink, text))
+			-- +12 px : sur téléphone, 5 % de la hauteur ne laisserait qu'un texte d'environ 10 px.
+			local obj = center(box(cover, "TextLabel", scale(0.5, y), UDim2.new(w, 0, h, 12), ink, text))
 			obj.BackgroundTransparency = 1
 			obj.TextColor3 = color
 			return obj

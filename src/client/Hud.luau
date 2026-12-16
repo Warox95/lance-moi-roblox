@@ -53,8 +53,10 @@ function Hud.start(remotes)
 		label.UICorner.CornerRadius = UDim.new(0.5, 0)
 		return label
 	end
-	local income, nextLayer, gaugeText = chip(-88, 68), chip(88, 68), chip(0, 98)
+	local income, gaugeText, nextLayer = chip(-88, 68), chip(88, 68), chip(0, 98)
 	income.TextColor3 = gold
+	-- Objectif (prochaine planète) en large au centre : nom long, illisible dans une pastille de 150 px sur téléphone.
+	nextLayer.Size = offset(300, 28)
 	-- Boosts actifs (gagnés en jouant) : badge icône + multiplicateur + compte à rebours, sous les compteurs.
 	local boostRow = center(Instance.new("Frame"))
 	boostRow.BackgroundTransparency = 1
@@ -213,7 +215,7 @@ function Hud.start(remotes)
 		end
 		local following = Layers[i + 1]
 		nextLayer.Text = following
-				and (following.name .. " +" .. Ui.short(math.ceil((following.startY - y) * 10)) .. " ⚡")
+				and ("🎯 " .. following.name .. " +" .. Ui.short(math.ceil((following.startY - y) * 10)) .. " ⚡")
 			or Layers[i].name
 		marker.Position = scale(0.5, 1 - fraction(y))
 		if flying then
@@ -733,7 +735,7 @@ function Hud.start(remotes)
 			local tag = Instance.new("BillboardGui")
 			tag.AlwaysOnTop = true
 			tag.MaxDistance = 58
-			tag.Size = offset(128, 34)
+			tag.Size = offset(150, 44)
 			tag.SizeOffset = Vector2.new(side * 0.62, 0)
 			tag.Parent = p
 			local label = box(tag, "TextLabel", scale(0, 0), scale(1, 1), ink, name)

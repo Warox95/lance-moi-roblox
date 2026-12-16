@@ -4,6 +4,7 @@ local storage = game:GetService("ReplicatedStorage")
 local Passes = require(storage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Shop"))
 local buy = storage:WaitForChild("Remotes"):WaitForChild("BuyPass")
 local Ui = require(script.Parent.Ui)
+local fx = require(script.Parent.Effects)
 local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 
 local gui = Instance.new("ScreenGui")
@@ -45,5 +46,12 @@ for i, pass in Passes do
 		end
 	end)
 end
+-- Pass acheté : jingle d'achat et confettis (seul achat sans retour du serveur ; c'est lui qui accorde le pass).
+game:GetService("MarketplaceService").PromptGamePassPurchaseFinished:Connect(function(player, _, purchased)
+	if purchased and player == Players.LocalPlayer then
+		fx.sound("purchase")
+		Ui.confetti(gui)
+	end
+end)
 
 return {}
