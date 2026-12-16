@@ -11,6 +11,11 @@ Image : /mnt/project-files/kick-a-ball/reference/layout_reference_user.png (dans
 - Idée utilisateur : une **équipe en 4-3-3 + gardien (11 places)** où se placent les footballeurs collectés, jusqu'à une « finale ».
 L'ancienne disposition (stade-base 64×56 + piste flottante) est abandonnée.
 
+
+## 01. Modèle de révélation (capture 2 de l'utilisateur, 16/12)
+Image : /mnt/project-files/kick-a-ball/reference/reveal_reference_user.png. Écran « nouveau footballeur » : le footballeur, modèle voxel/LEGO détaillé (texture à plots, couleurs vives), debout AU CENTRE sur un sol damier vert à plots ; RAYONS DE LUMIÈRE blancs animés derrière lui ; au-dessus, le NOM en énorme texte blanc gras à contour noir épais ; dessous, la RARETÉ en texte contouré à sa couleur ; à ses pieds « +$X/s » en vert contouré. Décor : murs de terre/briques à plots, arches de grotte cadrées de bleu, arbres voxel, sapins.
+Les footballeurs sur la base suivent le même style voxel à plots.
+
 ## 0. Références principales (TikToks de l'utilisateur) — priorité n°1
 Liens : https://vm.tiktok.com/ZGd47p7UC/ · https://vm.tiktok.com/ZGd4742Hp/ · https://vm.tiktok.com/ZGd47QgFd/ · https://vm.tiktok.com/ZGd47EF7U/ (analyse : docs/LECONS.md l. 54-55, section Discord 14-15/12, [UI]).
 On en prend :
