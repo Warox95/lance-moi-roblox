@@ -6,13 +6,19 @@ local silver = rgb(182, 198, 215)
 local gold = rgb(255, 195, 53)
 local Layers = require(game:GetService("ReplicatedStorage").Shared.Config.Layers)
 
+local warned = false
 local function part(parent, name, size, cf, color, material)
 	local p = Instance.new("Part")
 	p.Name = name
 	p.Anchored = true
 	p.Size = size
 	p.CFrame = cf
-	p.Color = color
+	-- Garde-fou : une couleur oubliée ne doit jamais empêcher tout le monde de se construire.
+	if not color and not warned then
+		warned = true
+		warn("World.part : couleur nil pour « " .. name .. " », gris par défaut.\n" .. debug.traceback())
+	end
+	p.Color = color or silver
 	p.Material = material or Enum.Material.SmoothPlastic
 	p.Parent = parent
 	return p
@@ -208,7 +214,7 @@ local function base(root, index)
 		deco(model, vec(0.6, 1.3, 1.3), at * CFrame.new(0, 7, 0) * up, theme, neon, cyl)
 		deco(model, Vector3.one * 2, at * CFrame.new(0, 11.6, 0), gold, neon, ball)
 	end
-	local sparkle = deco(model, vec(14, 1, 14), padAt * CFrame.new(0, 1.5, 0))
+	local sparkle = deco(model, vec(14, 1, 14), padAt * CFrame.new(0, 1.5, 0), gold)
 	sparkle.Transparency = 1
 	local emitter = Instance.new("ParticleEmitter")
 	emitter.Texture = "rbxasset://textures/particles/sparkles_main.dds"
