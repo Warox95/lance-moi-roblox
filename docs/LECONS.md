@@ -51,6 +51,9 @@ Format : `- [domaine] règle · source`. Les skills `roblox-*` détaillent chaqu
 - [pubs] Viser au moins 2 % de CTR ; calculer le CPP soi-même (stats de pub décalées) ; cibler l'âge du jeu, sinon on paie des clics de joueurs qui ne peuvent pas jouer ; le 16+ coûte plus cher · avis Discord, à vérifier
 - [outils] Sites d'IA « miniature/UI » (thumblox, ForgeGUI) jugés décevants par les devs ; Blender est gratuit ; Meshy pour la 3D par IA à tester (licence à vérifier) · avis Discord
 
+- [UI] Méthode UI cohérente : image de référence → une IA image retire textes/boutons/icônes et les sort séparément → dossier d'assets → Claude n'utilise QUE ces images pour toutes les fenêtres (sac, boutique, index, paramètres) · brut/tiktoks_ui_16dec.md (@dreamspiredev)
+- [UI] Boutons style simulateur : couleurs vives, icône + texte, contour épais ; animer avec 4 effets refaits en TweenService/UIGradient : douceur au survol/clic, icône qui penche, icônes qui rebondissent, reflet sur le texte · brut/tiktoks_ui_16dec.md (@phoxik.dev, @professor_chaos.214)
+
 ## Son
 - [SFX] Les sons peuvent se fabriquer avec Claude en empilant des enregistrements libres de droits selon un plan JSON (fichier, début, volume, pitch) ; ne pas installer de skill « lien en bio » sans l'avoir lu · brut/tiktok_lokio_sfx.md
 

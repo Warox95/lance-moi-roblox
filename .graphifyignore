@@ -1,0 +1,7 @@
+.claude/
+.agents/
+_archive/
+.worktrees/
+docs/recherche/
+weppy-project-sync/
+build/

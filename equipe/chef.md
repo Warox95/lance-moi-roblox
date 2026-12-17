@@ -25,3 +25,6 @@ Leçons : section « <nom> » de docs/LECONS.md
 Le chef note dans son rapport quels skills il a utilisés. Pas de brief sans plan issu de planning-and-task-breakdown.
 
 Modèles : Opus pour décider/relire/fusionner ; Sonnet pour briefer et lancer ; Haiku (agents Explore, chores, testeur) pour logs, recherches, commandes. Voir PIPELINE.md « Modèles ».
+
+## Modèle de brief (règle d équipe)
+Chaque brief visuel cite 2 à 3 images de docs/jeux/kick-a-ball/refs/frames/ (hors f_001) et le codeur les OUVRE puis décrit en 3 lignes ce qu il reprend (en redessinant nos assets). Voir equipe/codeur.md.

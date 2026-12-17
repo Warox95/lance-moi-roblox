@@ -1,35 +1,59 @@
 # STYLE.md — Kick a Ball As Far As You Can
 
+> **Principe n°1 : même sensation que la vidéo de référence.** Enfantin, joyeux, dopamine : couleurs vives, formes rondes et bombées, gros chiffres qui montent, effets de récompense, rebonds, étoiles et confettis, révélations spectaculaires, sons. On change seulement la fantasy (footballeurs) ; boucle, rythme et ressenti restent ceux de la vidéo. Nos propres graphismes, jamais ceux de l'autre jeu.
 
 
+
+
+
+## Captures de référence : TRAIT POUR TRAIT (utilisateur, 16/12) — prime sur TOUT le reste
+**Les codeurs visuels DOIVENT ouvrir ces images avant de coder** (Claude : Read ; Codex : image jointe) :
+- `C:/Users/Gamberge/RobloxGames/docs/jeux/kick-a-ball/refs/1_layout.png` (monde, parcelles, HUD)
+- `C:/Users/Gamberge/RobloxGames/docs/jeux/kick-a-ball/refs/2_reveal.png` (révélation)
+- `C:/Users/Gamberge/RobloxGames/docs/jeux/kick-a-ball/refs/3_tunnel.png` (tunnel, HUD de tir)
+- `C:/Users/Gamberge/RobloxGames/docs/jeux/kick-a-ball/refs/4_chance.png` (chance, fast-follow)
+
+Avant toute fusion visuelle, le relecteur compare la capture du jeu à la référence et liste les écarts. On copie disposition, formes, couleurs et tailles ; pas les noms, personnages ni icônes propres à l'autre jeu.
+
+### Commun aux 4 images : tout est en PLOTS (studs)
+Chaque surface (sol, murs, arbres, neige, personnages) montre des plots carrés. Sur les Parts : `Texture` sur les faces visibles, `Texture = "rbxassetid://6348166067"` (repli 7447638591), `StudsPerTileU/V` = 1 à 2, teintée à la couleur de la pièce (`Color3`). Remplace « SmoothPlastic majoritaire / aucune texture » du §3. Couleurs très saturées, lumière vive, aucun gris ni terne. Police arrondie grasse (FredokaOne), texte blanc à contour noir très épais.
+
+### 00 / 1_layout.png — monde et HUD
+- Sol : damier de deux verts vifs (≈ `#35E01C` / `#2BC915`), cases ≈ 4 studs, à perte de vue ; bords du monde ≈ vert-jaune plus clair. Ciel bleu franc `#3AA8F0`.
+- Parcelles : carrés côte à côte sur l'herbe, clôtures BASSES en bois CLAIR (crème `#E8C98A`, poteaux + 2 lisses), une ouverture devant ; PAS de dalle, PAS de socles bleus visibles, intérieur = le même damier.
+- Devant les parcelles : un mur-falaise (face de terre brune en damier de blocs, dessus herbe qui déborde en dents irrégulières), et l'entrée du tunnel ; bande orange au seuil. Un petit kiosque « VENDRE » à auvent rayé rouge/blanc contre la falaise.
+- Décor DENSE sur les côtés et au loin : grands sapins de Noël en étages (anneaux verts, guirlande dorée, boules de couleur, étoile), bonshommes de neige en blocs (chapeau noir, écharpe rouge), cadeaux colorés, arbres à tronc orange-brun et feuillage en dalles (vert, rose, magenta), collines en gradins jusqu'à l'horizon.
+- Objectif en haut au centre : une seule ligne blanche contour noir, très grosse (≈ 7 % de la hauteur), sans fond.
+- Gauche, mi-hauteur, collés au bord : boutons carrés vert foncé à contour noir, GRANDE icône qui déborde (panier rouge = Boutique, livre bleu = Index/Collection), libellé blanc contouré en bas.
+- Droite, mi-hauteur : bouton large ROUGE « Passe de Noël » (ticket à gauche, reflet blanc), dessous bouton carré ORANGE à grande icône (patte = Équipe).
+- Bas gauche : deux compteurs sans fond (icône + nombre) empilés. Bas droit : « [icône] Blizzard DANS 19:24 » (nom en bleu). Bas centre : la case d'objet tenu.
+- Flèche de guidage : gros triangle jaune contour noir pointant vers le bas + traînée de petits chevrons au sol.
+- Au-dessus des perso posés : pastille ronde portrait + pseudo, « $/s » vert, multiplicateur orange.
+
+### 01 / 2_reveal.png — révélation
+- Plein écran 3D, bande noire fine en haut ; AUCUN panneau, AUCUNE carte opaque, aucun bouton.
+- Caméra basse face au personnage centré, qui occupe ≈ 35 % de la hauteur, bras écartés ; fin contour noir autour de lui.
+- Derrière lui : éventail de 9 à 11 rayons blancs semi-transparents en demi-cercle, coupés net à l'horizontale à mi-corps.
+- Nom ÉNORME blanc contour noir en haut au centre (≈ 9 % de la hauteur) ; dessous la rareté seule, petite, à sa couleur, contour noir ; sous les pieds « +$15/s » vert vif contour noir, gros.
+- Décor : damier vert à plots, mur de terre brune en blocs, grottes noires cadrées de bleu clair en escalier, arbres blocs, sapins au-dessus du mur, ciel bleu.
+
+### 02 / 3_tunnel.png — tunnel et HUD de tir
+- Canyon droit très LARGE (≈ 80 studs de sol) et très LONG, visible d'un bout à l'autre ; murs hauts (≈ 30 studs) en damier de briques, couronnés d'herbe dentelée et d'arbres.
+- Zones en bandes nettes au sol ET sur les murs : vert (murs bruns, bandes grises) → vert-jaune → jaune (murs roses) → turquoise/arc-en-ciel → violet au fond.
+- Grottes noires à cadre bleu clair en escalier, régulières des deux côtés, à la base des murs.
+- Dans les zones : objectifs vivants (ici footballeurs/mannequins), arbres à tronc orange, champignons, cadeaux, petite barrière blanche.
+- Étiquette de rareté contourée flottant au-dessus (« PAS COMMUN » vert) ; repère de record : icône cible rouge + texte rouge contouré, posé dans l'espace du tunnel.
+- HUD : jauge VERTICALE à gauche, fine, longue (≈ 35 % de la hauteur), rouge en dégradé, contour noir, curseur cible rouge ; au-dessus et au-dessous, touche carrée arrondie (contour noir) + libellé blanc. Objectif en haut au centre. Compteur en bas à gauche. Rien d'autre : pas de gros bouton, pas de bulle d'aide, centre libre.
+
+### 03 / 4_chance.png — chance (fast-follow)
+- En haut au centre « Chance x1 » vert clair contour noir, un trèfle pixel art de chaque côté.
+- Au centre un gros dé doré pixel art (dégradé jaune→orange, points bruns, contour noir épais) tenu à un manche gris-bleu, qui tourne ; grands arcs de traînée blancs/gris en tourbillon avec ombres bleu nuit.
 
 ## 04. Retour du Test 1 (utilisateur, 16/12) — prime sur le reste
 - **Espace** : parcelles plus grandes et bien espacées, tunnel beaucoup plus large et long, grands vides dégagés. **Montagnes voxel à plots tout autour** de la carte (falaises en gradins, sommets enneigés, horizon lointain).
 - **Cinématique de frappe** : pose de frappe animée, caméra en travelling qui suit le ballon, léger ralenti à l'impact, shake/zoom ≤ 0,3 s, traînée, anneau d'impact, retour caméra, puis révélation (§01). Skippable d'un tap.
 - **Cartes footballeurs « carte joueur »** : note globale /100 en très gros, poste (GB, DEF, MIL, ATT), 6 mini-stats (VIT, TIR, PAS, DRI, DEF, PHY), drapeau et écusson INVENTÉS, fond bronze/argent/or/spécial selon la rareté, nom parodique. Esprit des cartes de jeu de foot, SANS nom, logo, police ni mise en page EA/FIFA. Affichée sur la plaque du socle, à la révélation, dans la Collection.
 - **UI entièrement refaite** d'après §00 + §0, un seul thème (Theme.luau) décliné partout, animations.
-
-## 00. Modèle de disposition (capture de l'utilisateur, 16/12) — prime sur §3
-Image : /mnt/project-files/kick-a-ball/reference/layout_reference_user.png (dans la bibliothèque du projet, type « Snipe For Animals »). Même schéma dans les 4 TikToks.
-- Sol vert vif en **damier** (grandes dalles, légère texture briques/Lego). Chaque joueur a sa **parcelle clôturée** (barrières en bois), côte à côte avec les autres.
-- Un **long couloir/tunnel de frappe** devant les parcelles.
-- Décor **voxel/blocky saturé et dense** autour : arbres, sapins de Noël décorés, bonhommes de neige, cadeaux, collines en gradins ; ciel bleu. Thème Noël à proposer.
-- UI : objectif du moment en gros texte blanc gras à contour noir en haut au centre (« Tape ton premier ballon ! ») ; à gauche, boutons carrés à grande icône + libellé (Boutique, Collection) ; à droite, boutons colorés (Pass rouge, Équipe orange) ; petits compteurs en bas à gauche ; minuteur d'événement en bas à droite ; étiquettes flottantes « $/s » au-dessus des footballeurs ; flèche jaune de guidage.
-- Idée utilisateur : une **équipe en 4-3-3 + gardien (11 places)** où se placent les footballeurs collectés, jusqu'à une « finale ».
-L'ancienne disposition (stade-base 64×56 + piste flottante) est abandonnée.
-
-
-## 01. Modèle de révélation (capture 2 de l'utilisateur, 16/12)
-Image : /mnt/project-files/kick-a-ball/reference/reveal_reference_user.png. Écran « nouveau footballeur » : le footballeur, modèle voxel/LEGO détaillé (texture à plots, couleurs vives), debout AU CENTRE sur un sol damier vert à plots ; RAYONS DE LUMIÈRE blancs animés derrière lui ; au-dessus, le NOM en énorme texte blanc gras à contour noir épais ; dessous, la RARETÉ en texte contouré à sa couleur ; à ses pieds « +$X/s » en vert contouré. Décor : murs de terre/briques à plots, arches de grotte cadrées de bleu, arbres voxel, sapins.
-Les footballeurs sur la base suivent le même style voxel à plots.
-
-
-## 02. Modèle du tunnel (capture 3 de l'utilisateur, 16/12)
-Image : /mnt/project-files/kick-a-ball/reference/tunnel_reference_user.png. Long canyon droit : sol damier vert à plots, murs de briques brunes à plots des deux côtés, surmontés de blocs d'herbe ; arbres voxel verts et roses/magenta ; arches de grotte cadrées de bleu le long des murs. Les zones deviennent de plus en plus colorées en s'éloignant (5 stades = couleurs de plus en plus vives : vert → jaune → rose → arc-en-ciel). Étiquettes flottantes de rareté. HUD de frappe : jauge de puissance VERTICALE à gauche (garder la zone PERFECT), marqueur « Record » en texte rouge contouré posé dans le tunnel.
-
-
-## 03. Modèle chance (capture 4 de l'utilisateur, 16/12) — fast-follow, pas MVP
-Image : /mnt/project-files/kick-a-ball/reference/luck_reference_user.png. Gros dé doré en pixel art (contour noir épais), qui roule dans un VFX de traînée tourbillon blanc/gris au moment du tirage ; libellé « Chance xN » en vert contouré, encadré de deux trèfles pixel art.
 
 ## 0. Références principales (TikToks de l'utilisateur) — priorité n°1
 Liens : https://vm.tiktok.com/ZGd47p7UC/ · https://vm.tiktok.com/ZGd4742Hp/ · https://vm.tiktok.com/ZGd47QgFd/ · https://vm.tiktok.com/ZGd47EF7U/ (analyse : docs/LECONS.md l. 54-55, section Discord 14-15/12, [UI]).
@@ -66,6 +90,7 @@ Les observations montrent trois leviers lisibles immédiatement : geste évident
 **Raretés**, réservées aux badges, bordures et effets : Common `#C9D0DA` ; Uncommon `#7DE24B` ; Rare `#4299FF` ; Epic `#AD65F5` ; Legendary `#FFD34E` ; Mythic `#FF526A` ; Diamond `#55E7F5` ; Secret `#FF70D4`, avec **double liseré blanc**. Pas d’arc-en-ciel animé permanent. Toujours couleur **+ nom + symbole**, jamais couleur seule.
 
 ## 3. Monde et carte
+> **Remplacé (16/12)** pour les matériaux et la lumière : plots (studs) sur toutes les surfaces (sol, murs, clôtures, décor), damier deux verts vifs, briques brunes à plots, aucun matériau réaliste (Brick, Wood). Lumière : Brightness 3, saturation +0,25, contraste +0,1, ombres douces, Bloom très faible.
 
 - **Construction :** SmoothPlastic majoritaire ; pelouse en grandes dalles alternant la couleur principale et une variante assombrie de 8 %. Lignes blanches épaisses, angles légèrement arrondis, filets stylisés peu denses. Metal uniquement sur les petits trophées ; Neon uniquement sur les repères importants. Aucun gazon réaliste.
 - **Éclairage unique de midi :** `LightingStyle = Soft`, `ClockTime = 13.5`, `Brightness = 2.5`, `ExposureCompensation = 0`, `GlobalShadows = true`, `ShadowSoftness = 0.6`, `Ambient = #A0B4CE`, `OutdoorAmbient = #C4DCEF`, `EnvironmentDiffuseScale = 0.5`, `EnvironmentSpecularScale = 0.25`.
@@ -112,3 +137,35 @@ Miniatures 1920 × 1080, <3 Mo, rendues avec les vrais assets. Un héros, une ac
 ## 8. Hors style
 
 Photorealisme, anime sombre, galaxie violette générique, pixel art, interfaces militaires, petits textes fins, accumulation de panneaux commerciaux, logos de clubs ou équipementiers, vrais noms exacts ou photos de joueurs, copies d’assets concurrents et promesses visuelles absentes du jeu. **Tout brief visuel cite STYLE.md ; toute capture doit raconter « frappe → distance → footballeur → revenu » en trois secondes.**
+## 9. Footballeurs et zones (16/12) — remplace §4 « Stars parodiques » et les stades
+Voir DESIGN.md §9 : zones = pays, parodies à une lettre près, couleurs nationales génériques, aucun emblème.
+
+## 10. Décomposition de la vidéo de référence (utilisateur, 16/12) — prime sur tout ce qui précède pour le flux et les animations
+Images : `C:/Users/Gamberge/RobloxGames/docs/jeux/kick-a-ball/refs/frames/f_NNN.jpg` (1 par seconde). Adaptation : fusil → frappe du pied, balle → ballon, animaux → footballeurs, armes → ballons.
+
+**Disposition** (f_005-013, 046-050) : parcelles en UNE rangée le long de la falaise, clôtures en bois à plots, une ouverture devant avec DEUX panneaux-boutons à l'entrée (amélioration avec prix vert, « places 10 > 12 »). Créatures posées serrées dedans, grosses par rapport à l'avatar, pastille portrait + « $/s » vert au-dessus. Le tunnel est un canyon perpendiculaire sous la falaise, ligne orange au bord = ligne de tir. Kiosque boutique à auvent vert/blanc, coffre « GRATUIT », portail d'événement.
+
+**Entraînement** (f_002-004, 052-055) : un mannequin dans un rond blanc pointillé, « +500 / tir ». On entre : caméra d'épaule, « Portée : 292K » en haut, gros bouton rouge « QUITTER » en bas, on tire en boucle, « +500 » qui montent.
+
+**Aller tirer** (f_014-016) : on marche sur la ligne orange, la caméra tourne autour du personnage (bandes noires), il prend la pose.
+
+**Viser** (f_016-027) : vue première personne dans un viseur ROND (noir autour), réticule fin ; « Tirez sur un animal ! » en haut, sous lui le bandeau du nom de zone avec icône (f_018) ; jauge verticale rouge à gauche entre deux touches W / S qui règle la portée (la touche active devient jaune) ; repère « Portée maximale » dans le tunnel ; les unités MARCHENT ; étiquette de rareté colorée au-dessus de celle qu'on vise ; annonce en haut quand un autre joueur attrape une rareté.
+
+**Tir** (f_028-034) : flash blanc, caméra qui suit le projectile de côté au ralenti, grand tourbillon blanc ; pendant le vol, des dés dorés roulent et multiplient « Chance x1 → x48 » (gratuit) ; impact : nuage de cubes blancs.
+
+**Capture** (f_035-041) : la cible devient une boule qui tremble, rayons derrière, les cotes montent « [1 dans 3] → 10 → 12 → 30 » en changeant de couleur, mention « GRAND ! » ; flash blanc puis la créature apparaît.
+
+**Révélation** (f_042-043) : bandes noires, rayons, NOM énorme, rareté, « +$207K/s », taille, confettis, « CLIQUER POUR CONTINUER » en bas.
+
+**Boutique** (f_059-063) : près du kiosque, fenêtre à bandeau vert, croix rouge, fond flouté, rangée de cartes défilantes colorées par rareté (image, nom, niveau en pépites, bouton ÉQUIPER / ÉQUIPÉ bleu / prix rouge ou vert).
+
+**HUD permanent** : gauche = Boutique, Index ; droite = passe rouge, patte orange ; bas gauche = portée et argent ; bas droite = minuteurs d'événements ; bas centre = 2 cases d'inventaire.
+
+**Couleurs** : très vives dans la vidéo ; l'utilisateur a demandé PLUS DOUX chez nous, garder la palette adoucie. Pas d'achat Robux de chance ou de portée chez nous sans décision.
+
+## Référence couleurs du sol (utilisateur, 16/12 — remplace les verts et bruns précédents)
+- Herbe : damier de DEUX verts vifs : clair #35D000, foncé #1FA000. Tuiles carrées contiguës.
+- Chaque tuile = grille de 4×4 plots CARRÉS (coins à peine arrondis), liseré clair haut-gauche, ombre bas-droite. Aplats nets, ni bruit ni dégradé.
+- Bords d'herbe : blocs épais du même vert, côtés plus sombres.
+- Terre dessous : #B36F4C / #6E4233 en damier discret, mêmes plots carrés.
+- Lumière plate qui garde ces couleurs (pas de voile blanc, pas de fluo). Les panneaux et cadres de l'interface reprennent ces verts et bruns.

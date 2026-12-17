@@ -16,7 +16,7 @@ Format : jeu viral Roblox, standards du top. Applique docs/LECONS.md (1re minute
 
 ## 3. Contenu MVP
 - 30 footballeurs, 8 raretés (STYLE.md). Common/Uncommon inventés ; Rare+ = stars parodiques (nom légèrement changé, look reconnaissable). Mythic/Diamond/Secret = légendes parodiques.
-- 5 stades : Terrain du quartier, Stade de ville, Stade national, Stade mondial, Stade des Légendes.
+- 5 ligues inventées : Ligue de quartier, Championnat régional, Ligue nationale, Coupe continentale, Ligue des Légendes (voir §9).
 - 8 crampons, 3 ballons cosmétiques plus tard.
 - Langues : anglais d'abord + français (table Text).
 
@@ -40,3 +40,46 @@ Hypothèse (non prouvée) : les stars parodiques font mieux cliquer que des inve
 
 ## 8. Note /100 (retour Test 1, 16/12)
 Chaque footballeur a une note globale /100 et 6 stats, calculées depuis sa rareté (fourchette par rareté) et son niveau (+1 par niveau, max 99). La note est affichée partout (socle, révélation, Collection) ; le $/s reste calculé par Economy.
+
+## 9. Ligues (retour utilisateur E1)
+Le tunnel traverse cinq compétitions de football inventées, sans pays, nom de club ni logo officiel : **Ligue de quartier / Neighborhood League** (0 m, vert), **Championnat régional / Regional Championship** (100 m, sauge), **Ligue nationale / National League** (500 m, ocre), **Coupe continentale / Continental Cup** (2 000 m, sarcelle), **Ligue des Légendes / Legends League** (10 000 m, mauve). Chaque entrée possède une arche nommée en FR/EN et un mini-stade à gradins aux couleurs de sa ligue. Les seuils, identifiants et tables de recrutement restent identiques.
+Le retour E1 remplace les anciennes dimensions et couleurs : six parcelles de 28 × 32 studs en deux rangées de trois, tunnel de 52 studs et murs de 22, damier doux #5CB83F / #52A838, décor et montagnes rapprochés. Éclairage unique dans default.project.json, saturation +0,02, contraste +0,03, aucun Bloom.
+
+## 10. Entraînement et ballons (G1, demande utilisateur : « changer de ballon, s'entraîner à la puissance »)
+- **Entraînement** : rester sur le plot orange (TrainingPad) donne +Puissance chaque seconde, rythme serveur `Economy.trainingRate` = 1 + 1 par 50 de Puissance, plafonné à 10/s. Le client montre un panneau (barre de 1 s, « +N Puissance » qui monte, total gagné, étincelles sur le plot) et une pastille flottante au-dessus du plot. Le serveur ne publie que des attributs (IsTraining, TrainingRate, TrainingProgress, TrainingGained).
+- **Ballons** (Config/Balls.luau, textes FR/EN dedans) : Classique (gratuit, ×1,00), Ballon de rue (500 $, ×1,10), Néon (6 000 $, ×1,25), Doré (70 000 $, ×1,50), Comète (800 000 $, ×1,80). Achat en $ du jeu uniquement, aucun Robux, aucun hasard. Le bonus multiplie la distance (`Economy.distance`, 4e paramètre). Acheter équipe aussitôt ; le bouton « Ballons » (colonne gauche) ouvre le menu de 5 cartes. Le ballon équipé est celui qui vole (couleur, matière, traînée).
+- **Sauvegarde** : profil v2 (`ball`, `balls`). Un profil v1 est réparé vers v2 au chargement (argent, Puissance, footballeurs gardés, ballon 1). Achat et équipement validés par le serveur (Shop.ballAction, Remotes/BallAction).
+
+## 9. Zones du tunnel = pays, classés par force (utilisateur, 16/12) — remplace les « ligues inventées » et les noms de stades
+Z1 Malte · Luxembourg · Chypre ; Z2 Belgique · Pays-Bas ; Z3 Allemagne · Italie ; Z4 Espagne · Angleterre ; Z5 France · Brésil · Portugal · Argentine (icônes et légendes).
+6 footballeurs par zone, issus de ces pays. Noms = vrai nom avec UNE lettre changée (Ronaldu, Messy), look reconnaissable, maillot aux couleurs nationales sans emblème. Jamais de logo, écusson, photo ni nom officiel de compétition. Tous les noms dans Footballers.luau (renommage rapide si signalement ; risque de modération/droits assumé par l utilisateur).
+HUD : drapeau stylisé simple + nom de la zone + progression.
+
+## 11. Durée de jeu (Z1, 17/12 — demande joueur : « beaucoup plus long, courbe lente, sensation d'avancer »)
+**15 zones, un pays chacune** (Config/Stadiums, remplace le découpage 5 zones du §9) : 1 Malte · 2 Luxembourg · 3 Chypre · 4 Suisse · 5 Croatie · 6 Belgique · 7 Pays-Bas · 8 Italie · 9 Allemagne · 10 Espagne · 11 Angleterre · 12 France · 13 Portugal · 14 Argentine · 15 Brésil. 3 footballeurs par pays (45). Seuils (m) : 0, 110, 200, 375, 550, 925, 1 250, 1 950, 2 550, 4 000, 5 050, 8 100, 10 100, 16 200, 19 900 (piste : 24 000 m).
+**Leviers** (shared/Economy) : portée = 45 m × (élan/90)^0,72 × ballon (la Puissance grimpe jusqu'à ~72 000, la distance reste dans la piste) ; cage d'entraînement 15 niveaux, plafond = niveau + 1 Puissance/s (2 → 16/s), prix 300 $ → 4,6 M$ (×2,1) ; 8 ballons ×1 → ×3,6 à 400 $ → 6,5 M$, un tous les 2 pays.
+**Hypothèses de l'estimation** (calcul à la main, à valider en test) : jeu actif moitié entraînement / moitié frappes (~3 frappes/min), une cage par pays, revenu ×2 environ par zone (10 $/s fin Z1 → ~8 000 $/s fin Z14).
+
+| Zone | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Minutes dans la zone | 3 | 4 | 5 | 6 | 7 | 8 | 10 | 12 | 15 | 18 | 22 | 27 | 33 | 40 | 60-90 |
+| Arrivée (min) | 0 | 3 | 7 | 12 | 18 | 25 | 33 | 43 | 55 | 70 | 88 | 110 | 137 | 170 | 210 |
+
+Total ≈ **4 h 30 à 5 h** (zone 15 = collection : Secret 3 %, Diamond 12 %, niveaux). Joueur « tout entraînement » ≈ 2 h 30-3 h ; joueur lent ≈ 6 h. Un nouveau pays toutes les 3 à 40 min : la sensation d'avancer reste, l'écart s'allonge doucement.
+
+## 12. Dés (D1, 17/12 — réf. vidéo f_029-f_031 « Chance x48 », f_035 « [1 dans 3] »)
+**100 % GRATUIT** : gagné à chaque tir, jamais vendu (ni Robux, ni $ du jeu). Corrige `ia_gratuites/design_des_ballon.md` (pas de tables) : valeurs ci-dessous, dans `shared/Config/Dice.luau`.
+1. **Ballon posé** : après un tir qui recrute (nouveau ou doublon), le ballon se pose et peut **grandir** : niv. 1 → 2 (1/2), 2 → 3 (1/3), 3 → 4 (1/4). Chance d'atteindre chaque niveau affichée : **1/2, 1/6, 1/24**.
+2. **Un dé par niveau** (1 à 4 dés, faces 1-6). **Chance ×N = produit des faces** (4 dés : ×1 à ×1 296).
+3. **Mutation** du footballeur recruté, un seul tirage, de la plus rare à la plus commune. Chance de base × N, plafonnée (total ≤ 100 %) :
+
+| Mutation | Base | Bonus $/s |
+|---|---|---|
+| Or | 1/40 | ×2 |
+| Arc-en-ciel | 1/400 | ×5 |
+| Diamant | 1/4 000 | ×10 |
+| Grosse Tête (parodique) | 1/40 000 | ×25 |
+
+Ex. Chance ×6 : Or 3/20, Arc-en-ciel 3/200… Les fractions **exactes** de CE tirage sont affichées avant le résultat.
+4. Une mutation ne remplace que plus faible qu'elle (on garde la meilleure). Base pleine (pas de recrue) : pas de dés.
+5. **Serveur** (`server/Dice.luau`, `Random`) : croissance, faces, mutation ; sauvegarde `profile.mutations[id]` (PlayerData, UpdateAsync), $/s × bonus (Base). Le client ne fait qu'afficher (`client/DiceReveal.luau`) : ballon qui grossit, « [1/2] », dés qui tournent (`dice_roll_spin`), « Chance ×N », chances, puis révélation de la mutation (son `mutation_*`). Un tap accélère.

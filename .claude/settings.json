@@ -1,7 +1,16 @@
 {
-  "model": "opus",
+  "model": "sonnet",
   "enableAllProjectMcpServers": true,
   "enabledPlugins": {
     "codex@openai-codex": true
+  },
+  "permissions": {
+    "deny": [
+      "Read(./.worktrees/**)",
+      "Read(./_archive/**)",
+      "Read(./docs/recherche/brut/**)",
+      "Read(./graphify-out/graph.json)",
+      "Read(./graphify-out/cache/**)"
+    ]
   }
 }

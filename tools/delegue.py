@@ -1,4 +1,4 @@
-"""Délégué gratuit : confie un travail « gros en tokens » à une IA gratuite (FreeLLMAPI local) au lieu de Claude.
+"""Délégué gratuit : confie un travail « gros en tokens » à une IA gratuite (fournisseurs gratuits d'OmniRoute) au lieu de Claude.
 
 Pour : lire / résumer de gros fichiers ou logs, repérer où se trouve quelque chose, rédiger un premier jet
 (texte, doc, test simple), comparer deux versions. Claude ne relit ensuite QUE la réponse, vite, et vérifie
@@ -23,7 +23,10 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from free_review import BEST, load_env, redact  # noqa: E402
+from free_review import load_env, redact  # noqa: E402
+
+# Gratuits dans OmniRoute (jamais cc/ claude/ cx/ codex/ : ce sont les comptes payants).
+LIBRES = ["gemini/gemini-3.5-flash-lite", "gemini/gemini-3.1-flash-lite", "gemini/gemini-flash-lite-latest", "auto/best-free"]
 
 MAX_CHARS = 60_000
 FORBIDDEN_SUFFIX = {".db", ".sqlite", ".sqlite3", ".pem", ".key", ".zip", ".png", ".jpg", ".jpeg", ".webp"}
@@ -82,21 +85,18 @@ def main():
     ap.add_argument("--timeout", type=int, default=120)
     ap.add_argument("--omni", metavar="MODELE", help="passe par OmniRoute (comptes de l'utilisateur) avec ce modèle ; 'liste' affiche les modèles")
     a = ap.parse_args()
-    base, key = load_env()
+    load_env()
+    base = os.environ.get("OMNIROUTE_BASE_URL", "http://127.0.0.1:20128/v1").rstrip("/")
+    key = os.environ.get("OMNIROUTE_API_KEY", "")
+    if not key:
+        print("[délégué] OMNIROUTE_API_KEY absente du .env : fais le travail toi-même.")
+        return 0
     if a.omni:
-        base = os.environ.get("OMNIROUTE_BASE_URL", "http://127.0.0.1:20128/v1").rstrip("/")
-        key = os.environ.get("OMNIROUTE_API_KEY", "")
-        if not key:
-            print("[délégué] OMNIROUTE_API_KEY absente du .env.")
-            return 0
         if a.omni == "liste":
             req = urllib.request.Request(base + "/models", headers={"Authorization": "Bearer " + key})
             with urllib.request.urlopen(req, timeout=30) as r:
                 print("\n".join(m["id"] for m in json.load(r).get("data", [])))
             return 0
-    if not key:
-        print("[délégué] FREELLMAPI_API_KEY absente du .env : fais le travail toi-même.")
-        return 0
     content = gather(a.sources) if a.sources else ""
     system = ("Tu es un assistant de développement précis (projet de jeux Roblox en Luau). "
               "Réponds en français. N'invente rien : si l'info n'est pas dans le texte fourni, dis « pas trouvé ». "
@@ -105,7 +105,7 @@ def main():
     user = a.tache + ("\n\n" + content if content else "")
     # Répartit entre fournisseurs (un modèle de chaque famille à tour de rôle), et en cas de saturation (429)
     # attend puis refait un tour : on insiste avant de rendre la main à Claude.
-    order = [a.omni] if a.omni else BEST + ["auto"]  # meilleur modèle d'abord, on descend seulement si saturé
+    order = [a.omni] if a.omni else LIBRES  # fournisseurs gratuits d'OmniRoute, on descend seulement si saturé
     errors = []
     for wait in (0, 15, 40):
         if wait:

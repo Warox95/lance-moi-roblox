@@ -20,3 +20,4 @@ S1 · prototype gris jouable dans Studio (Codex code, Claude relit).
 - 2026-12-15 · codex · prototype S1 (16 modules, testé dans Studio) · fait
 - 2026-12-15 · codex · revue anti-triche et sauvegarde + corrections · fait, Studio en mémoire et conflits simulés
 - 2026-12-15 · ia-gratuites (qwen, nemotron, gemini, gpt-oss) · lore des 56, textes UI FR/EN, miniatures, 10 scripts TikTok, brouillon d équilibrage, checklist top tendances · faits (ia-gratuites/)
+- 2026-12-16 21:10 · chef · Codex 2e compte : quota épuisé (pas un problème de connexion), remise à zéro vers minuit (Paris). D ici là tout va à Claude n°2 (bases/tribunes/fosse d abord) ; après minuit, relancer Codex sur monde/ballons/joueurs.
